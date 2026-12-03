@@ -16,7 +16,9 @@ class AccountService
     public function store(array $data): User
     {
         return DB::transaction(function () use ($data) {
-            $user = $this->repository->store(Arr::only($data, ['name', 'email', 'cpf', 'phone', 'password']));
+            $user = $this->repository->store(
+                Arr::only($data, ['name', 'email', 'cpf', 'phone', 'password']),
+            );
 
             return $user->fresh();
         });
@@ -24,8 +26,16 @@ class AccountService
 
     public function login(array $data): User
     {
-        if (! Auth::attempt(['email' => $data['email'], 'password' => $data['password'], 'suspended' => false])) {
-            throw ValidationException::withMessages(['email' => 'Credenciais inválidas ou conta suspensa.']);
+        if (
+            !Auth::attempt([
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'suspended' => false,
+            ])
+        ) {
+            throw ValidationException::withMessages([
+                'email' => 'Credenciais inválidas ou conta suspensa.',
+            ]);
         }
         $user = Auth::user();
 
@@ -36,7 +46,4 @@ class AccountService
     {
         Auth::logout();
     }
-
-
-
 }

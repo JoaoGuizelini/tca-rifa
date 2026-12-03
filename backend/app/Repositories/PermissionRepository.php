@@ -16,10 +16,13 @@ class PermissionRepository extends BaseRepository
 
     public function isAllowed(string $resource, int $userId): bool
     {
-        return $this->model->newQuery()
+        return $this->model
+            ->newQuery()
             ->join('resources', 'resources.id', '=', 'permissions.resource_id')
             ->join('users', 'users.role_id', '=', 'permissions.role_id')
-            ->where('users.id', $userId)->where('users.suspended', false)
-            ->where('resources.name', $resource)->exists();
+            ->where('users.id', $userId)
+            ->where('users.suspended', false)
+            ->where('resources.name', $resource)
+            ->exists();
     }
 }

@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
 
 use App\Http\Requests\DecisionRequest;
 use App\Http\Requests\SuspensionRequest;
@@ -27,5 +29,4 @@ class AdminController extends Controller
 
         return response()->noContent();
     }
-
 }

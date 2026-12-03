@@ -16,12 +16,23 @@ class ReservationRepository extends BaseRepository
 
     public function expiredCampaignIds()
     {
-        return $this->model->newQuery()->where('status', 'reservada')->where('expires', '<=', now())->distinct()->pluck('campaign_id');
+        return $this->model
+            ->newQuery()
+            ->where('status', 'reservada')
+            ->where('expires', '<=', now())
+            ->distinct()
+            ->pluck('campaign_id');
     }
 
     public function expiredLocked(int $campaignId)
     {
-        return $this->model->newQuery()->where('campaign_id', $campaignId)->where('status', 'reservada')->where('expires', '<=', now())->lockForUpdate()->get();
+        return $this->model
+            ->newQuery()
+            ->where('campaign_id', $campaignId)
+            ->where('status', 'reservada')
+            ->where('expires', '<=', now())
+            ->lockForUpdate()
+            ->get();
     }
 
     public function expire(Reservation $reservation): void
@@ -29,11 +40,22 @@ class ReservationRepository extends BaseRepository
         $reservation->forceFill(['status' => 'expirada'])->save();
     }
 
-    public function storeForUser(int $userId, int $campaignId, array $numbers, int $total): Reservation
-    {
+    public function storeForUser(
+        int $userId,
+        int $campaignId,
+        array $numbers,
+        int $total,
+    ): Reservation {
         $reservation = $this->model->newInstance();
-        $reservation->forceFill(['user_id' => $userId, 'campaign_id' => $campaignId, 'numbers' => $numbers,
-            'total' => $total, 'expires' => now()->addMinutes(15)])->save();
+        $reservation
+            ->forceFill([
+                'user_id' => $userId,
+                'campaign_id' => $campaignId,
+                'numbers' => $numbers,
+                'total' => $total,
+                'expires' => now()->addMinutes(15),
+            ])
+            ->save();
 
         return $reservation;
     }
@@ -45,19 +67,38 @@ class ReservationRepository extends BaseRepository
 
     public function confirm(int $id): int
     {
-        return $this->model->newQuery()->whereKey($id)->where('status', 'reservada')->where('expires', '>', now())->update(['status' => 'confirmada']);
+        $reservation = $this->model
+            ->newQuery()
+            ->whereKey($id)
+            ->where('status', 'reservada')
+            ->where('expires', '>', now())
+            ->lockForUpdate()
+            ->first();
+        if (!$reservation) {
+            return 0;
+        }
+        $reservation->forceFill(['status' => 'confirmada'])->save();
+        return 1;
     }
 
     public function hasActive(int $campaignId): bool
     {
-        return $this->model->newQuery()->where('campaign_id', $campaignId)->whereIn('status', ['reservada', 'confirmada'])->exists();
+        return $this->model
+            ->newQuery()
+            ->where('campaign_id', $campaignId)
+            ->whereIn('status', ['reservada', 'confirmada'])
+            ->exists();
     }
 
     public function mine(int $userId)
     {
-        return $this->model->newQuery()->toBase()->from('reservations as b')->join('campaigns as c', 'c.id', '=', 'b.campaign_id')
-            ->where('b.user_id', $userId)->orderByDesc('b.id')->get(['b.*', 'c.title', 'c.winner']);
+        return $this->model
+            ->newQuery()
+            ->toBase()
+            ->from('reservations as b')
+            ->join('campaigns as c', 'c.id', '=', 'b.campaign_id')
+            ->where('b.user_id', $userId)
+            ->orderByDesc('b.id')
+            ->get(['b.*', 'c.title', 'c.winner']);
     }
-
 }
-

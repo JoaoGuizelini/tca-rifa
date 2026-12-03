@@ -1,6 +1,6 @@
 <script>
-  import {api} from './api.js';
-  import {useData} from './lib/data.svelte.js';
+  import { api } from './api.js';
+  import { useData } from './lib/data.svelte.js';
   import Action from './components/Action.svelte';
   import Market from './pages/Market.svelte';
   import Detail from './pages/Detail.svelte';
@@ -10,12 +10,16 @@
   import Studio from './pages/Studio.svelte';
   import Admin from './pages/Admin.svelte';
 
-  let {user, onUser, page, id} = $props();
+  let { user, onUser, page, id } = $props();
   let version = $state(0);
-  const catalog = useData(() => 'categorias', () => version);
+  const catalog = useData(
+    () => 'categorias',
+    () => version,
+  );
   let categories = $derived(catalog.data || []);
   let navigation = $derived([
-    ['', 'Campanhas'], ['area', 'Minha área'],
+    ['', 'Campanhas'],
+    ['area', 'Minha área'],
     ...(user.role === 'administrador' ? [['admin', 'Administração']] : [['estudio', 'Estúdio']]),
     ['perfil', 'Perfil'],
   ]);
@@ -38,15 +42,15 @@
 <main class="wrap">
   {#if catalog.error}<p role="alert">{catalog.error}</p>{/if}
   {#key page + '/' + (id || '')}
-  {#if page === 'area'}<Area />
-  {:else if page === 'perfil'}<Profile {user} />
-  {:else if page === 'estudio'}<Studio {user} {categories} {onUser} />
-  {:else if page === 'admin'}
-    {#if user.role === 'administrador'}<Admin {categories} onCategories={() => version++} />
-    {:else}<p>Acesso restrito.</p>{/if}
-  {:else if page === 'campanha'}{#key id}<Detail {id} {user} />{/key}
-  {:else if page === 'organizador'}{#key id}<Organizer {id} />{/key}
-  {:else}<Market {categories} />{/if}
+    {#if page === 'area'}<Area />
+    {:else if page === 'perfil'}<Profile {user} />
+    {:else if page === 'estudio'}<Studio {user} {categories} {onUser} />
+    {:else if page === 'admin'}
+      {#if user.role === 'administrador'}<Admin {categories} onCategories={() => version++} />
+      {:else}<p>Acesso restrito.</p>{/if}
+    {:else if page === 'campanha'}{#key id}<Detail {id} {user} />{/key}
+    {:else if page === 'organizador'}{#key id}<Organizer {id} />{/key}
+    {:else}<Market {categories} />{/if}
   {/key}
 </main>
 <footer>Bilhete <span>Projeto acadêmico · Desenvolvimento Web</span></footer>

@@ -1,5 +1,5 @@
 <script>
-  let {label, area = false, value = '', type = 'text', ...attributes} = $props();
+  let { label, area = false, value = '', type = 'text', ...attributes } = $props();
 </script>
 
 <label>

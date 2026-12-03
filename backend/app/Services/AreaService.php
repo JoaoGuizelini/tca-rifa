@@ -17,6 +17,9 @@ class AreaService
 
     public function studio(int $userId): array
     {
-        return ['organizer' => $this->organizers->mine($userId), 'campaigns' => $this->campaigns->owned($userId)];
+        return [
+            'organizer' => $this->organizers->mine($userId),
+            'campaigns' => $this->campaigns->owned($userId),
+        ];
     }
 }

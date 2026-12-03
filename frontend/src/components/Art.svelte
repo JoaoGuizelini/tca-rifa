@@ -1,6 +1,6 @@
 <script>
-  import {photos} from '../api.js';
-  let {campaign} = $props();
+  import { photos } from '../api.js';
+  let { campaign } = $props();
   let source = $derived(photos(campaign)[0]);
 </script>
 

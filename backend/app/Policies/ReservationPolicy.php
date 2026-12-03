@@ -16,7 +16,7 @@ class ReservationPolicy
 
     public function confirm(User $user, \App\Models\Reservation $reservation): bool
     {
-        return $this->service->isAuthorized('reservation.confirm', $user) && $user->id === (int) $reservation->user_id;
+        return $this->service->isAuthorized('reservation.confirm', $user) &&
+            $user->id === (int) $reservation->user_id;
     }
 }
-

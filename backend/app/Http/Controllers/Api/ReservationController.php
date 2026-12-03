@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
 
 use App\Http\Requests\ReservationRequest;
 use App\Services\ReservationService;
@@ -12,7 +14,13 @@ class ReservationController extends Controller
 
     public function store(ReservationRequest $request, int $id)
     {
-        return ['id' => $this->service->store($id, array_map('intval', $request->validated('numbers')), $request->user())];
+        return [
+            'id' => $this->service->store(
+                $id,
+                array_map('intval', $request->validated('numbers')),
+                $request->user(),
+            ),
+        ];
     }
 
     public function confirm(Request $request, int $id)

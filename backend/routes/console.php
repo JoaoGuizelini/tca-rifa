@@ -5,7 +5,13 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('reservas:expirar', function () {
-    app(ReservationService::class)->sweep();
+    $previous = config('audit.console');
+    config(['audit.console' => true]);
+    try {
+        app(ReservationService::class)->sweep();
+    } finally {
+        config(['audit.console' => $previous]);
+    }
     $this->info('Reservas expiradas liberadas.');
 })->purpose('Libera os números de reservas vencidas');
 Schedule::command('reservas:expirar')->everyMinute()->withoutOverlapping();

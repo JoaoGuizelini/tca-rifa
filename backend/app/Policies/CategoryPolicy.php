@@ -29,4 +29,3 @@ class CategoryPolicy
         return $this->service->isAuthorized('category.destroy', $user);
     }
 }
-

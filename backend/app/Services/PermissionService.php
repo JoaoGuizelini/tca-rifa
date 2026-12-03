@@ -18,7 +18,14 @@ class PermissionService extends BaseService
     public function getPermissions(int $role): array
     {
         $permissions = [];
-        foreach ($this->repository->list(['resource'], ['field' => 'role_id', 'value' => $role], 'resource_id') as $item) {
+        foreach (
+            $this->repository->list(
+                ['resource'],
+                ['field' => 'role_id', 'value' => $role],
+                'resource_id',
+            )
+            as $item
+        ) {
             $permissions[$item->resource->name] = true;
         }
 
@@ -33,6 +40,8 @@ class PermissionService extends BaseService
 
     public function isAuthorized(string $resource, ?User $user): bool
     {
-        return $user !== null && ! $user->suspended && $this->repository->isAllowed($resource, $user->id);
+        return $user !== null &&
+            !$user->suspended &&
+            $this->repository->isAllowed($resource, $user->id);
     }
 }

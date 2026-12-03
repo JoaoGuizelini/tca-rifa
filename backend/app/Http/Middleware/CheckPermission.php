@@ -13,7 +13,11 @@ class CheckPermission
     public function handle(Request $request, Closure $next)
     {
         $resource = $request->route()?->getName();
-        abort_unless($resource && $this->service->isAuthorized($resource, $request->user()), 403, 'Seu perfil não possui essa permissão.');
+        abort_unless(
+            $resource && $this->service->isAuthorized($resource, $request->user()),
+            403,
+            'Seu perfil não possui essa permissão.',
+        );
 
         return $next($request);
     }

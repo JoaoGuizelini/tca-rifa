@@ -16,7 +16,9 @@ class CategoryRequest extends FormRequest
     {
         return [
             'name' => [
-                'required', 'string', 'max:60',
+                'required',
+                'string',
+                'max:60',
                 Rule::unique('categories')->ignore($this->route('id')),
             ],
         ];

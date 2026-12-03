@@ -1,5 +1,5 @@
 <script>
-  let {submit, children, button = 'Salvar', success = 'Alterações salvas.'} = $props();
+  let { submit, children, button = 'Salvar', success = 'Alterações salvas.' } = $props();
   let busy = $state(false);
   let message = $state('');
   let failed = $state(false);

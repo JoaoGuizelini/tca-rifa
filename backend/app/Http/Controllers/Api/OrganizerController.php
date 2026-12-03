@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
 
 use App\Http\Requests\DecisionRequest;
 use App\Http\Requests\OrganizerRequest;
@@ -33,7 +35,10 @@ class OrganizerController extends Controller
     {
         $path = $this->service->document($id, $request->user());
 
-        return Storage::disk('local')->download($path, 'identidade.'.pathinfo($path, PATHINFO_EXTENSION),
-            ['Cache-Control' => 'no-store', 'X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk('local')->download(
+            $path,
+            'identidade.' . pathinfo($path, PATHINFO_EXTENSION),
+            ['Cache-Control' => 'no-store', 'X-Content-Type-Options' => 'nosniff'],
+        );
     }
 }

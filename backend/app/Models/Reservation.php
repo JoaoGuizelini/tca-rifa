@@ -4,8 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Reservation extends Model
+class Reservation extends Model implements \OwenIt\Auditing\Contracts\Auditable
 {
+    use \OwenIt\Auditing\Auditable;
+
+    protected $auditInclude = ['user_id', 'campaign_id', 'numbers', 'total', 'expires', 'status'];
+
     protected $fillable = ['numbers'];
 
     protected function casts(): array
@@ -28,4 +32,3 @@ class Reservation extends Model
         return $this->hasMany(Ticket::class);
     }
 }
-

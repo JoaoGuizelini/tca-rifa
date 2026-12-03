@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
         Schema::create('roles', function (Blueprint $table) {
@@ -17,7 +16,11 @@ return new class extends Migration
 
         // Required reference data for the following users migration, even without seeding.
         foreach (['participante', 'organizador', 'administrador'] as $name) {
-            DB::table('roles')->insert(['name' => $name, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('roles')->insert([
+                'name' => $name,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
         }
     }
 

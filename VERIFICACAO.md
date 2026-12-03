@@ -1,5 +1,51 @@
 # Verificação da entrega
 
+## Histórico individual com audit($id) — 01/12/2026
+
+- Adicionados audit($id, $filters = []) a BaseRepository e BaseService, seguindo o ZIP, com relação audits(), responsável, filtro por evento e paginação. AuditRepository reutiliza o método base por entidade, mantendo a serialização da consulta global.
+- O modo record=1 na rota existente /api/admin/auditoria exige entity e entity_id e passa pela mesma autorização audit.index. Não houve migrations, novos recursos/grants ou alteração de URLs. IDs inexistentes retornam 404; o histórico de registros excluídos continua consultável na pesquisa global.
+- Botão Ver histórico na página da campanha para administradores e nas listas administrativas de campanhas, organizadores, usuários e categorias. A consulta só é feita ao abrir; filtros de entidade/ID ficam fixos nesse modo.
+- `php tests/audit_architecture.php` e `php -d extension=pdo_mysql tests/mysql_architecture.php` passaram em bancos isolados. Cobriram delegação de BaseService/BaseRepository, isolamento por entidade/ID nas cinco entidades auditadas, validação, ID inexistente, registro excluído, acesso anônimo, participante/organizador e revogação administrativa, além das suítes anteriores.
+- `npm run check` passou sem erros/avisos; `npm run build` concluiu a compilação. `npm run test:e2e` passou no Edge, incluindo abrir/fechar o histórico de uma campanha e ausência do controle para participante. Nenhuma exceção JavaScript. Artefatos: `frontend/test-results/bilhete_browser_test_57dcfabec0fe6b4f`. Site principal mantido desligado.
+
+## Rotas separadas por responsabilidade — 01/12/2026
+
+- `web.php` passou a carregar `auth.php` (cadastro/login/logout/CSRF), `api.php` (aplicação autenticada) e `admin.php` (administração e auditoria), mantendo `console.php` para comandos/agendamentos. Todos os arquivos HTTP continuam no grupo web, com sessões e CSRF; api.php não é registrado como grupo stateless no bootstrap.
+- Snapshot das 27 rotas antes/depois confirmou igualdade de URLs, métodos, nomes, controllers, middlewares resolvidos e restrições de parâmetros, inclusive throttle, access, auth.session e permission. Nenhuma alteração de banco ou grants.
+- `php tests/audit_architecture.php` passou em SQLite isolado, incluindo a suíte funcional, sorteio, permissões e auditoria.
+- `npm run test:e2e` passou no Edge com sessões e CSRF reais, cobrindo os fluxos da aplicação e auditoria, sem exceções JavaScript. Artefatos: `frontend/test-results/bilhete_browser_test_4275df24fa3e455c`. Banco e servidores temporários encerrados; site principal mantido desligado.
+
+## Auditoria conforme o ZIP — 01/12/2026
+
+- Instalado por Composer `owen-it/laravel-auditing` 14.0.7, da mesma linha 14 do ZIP e compatível com Laravel 13. Models Campaign, Category, Organizer, Reservation e User implementam o contrato e usam o trait Auditable. Criados Model Audit, configuração, migration e consulta em camadas.
+- Auditoria registra responsável, entidade, data, evento e valores anteriores/novos de campos permitidos. Senhas, tokens, CPF, telefone, e-mail e documentos são excluídos; URL não inclui query. Alterações em massa de contas, organizadores e confirmações passaram a gravar Models para disparar os eventos. Transações preservam a atomicidade entre entidade e auditoria.
+- Criada a aba Administração → Auditoria, com filtros e paginação. GET /api/admin/auditoria exige audit.index via PermissionService; grant inicial só administrativo. Não há endpoints de edição/exclusão do histórico. Não foram restauradas activities ou notificações.
+- `php tests/audit_architecture.php` passou em SQLite, incluindo permissões e fluxos funcionais. Cobriu eventos das cinco entidades, responsável e resultado do sorteio, confirmação/expiração, decisões, suspensão, CRUD, dados privados excluídos, URL sem token, filtros, paginação, revogação, rollback transacional e falha de gravação de auditoria. Também validou rollback/reaplicação das três migrations, preservação de dados principais e de um grant revogado.
+- `php -d extension=pdo_mysql tests/mysql_architecture.php` passou, incluindo a suíte de auditoria e concorrência de reservas. As suítes de simplificação passaram em SQLite e MySQL; a migração de papéis passou em SQLite. Todos usaram bancos isolados.
+- `npm run check` passou sem erros/avisos e `npm run build` concluiu a compilação. `npm run test:e2e` passou no Edge, incluindo consulta de auditoria do sorteio, filtros, responsável e valores antes/depois. Nenhuma exceção JavaScript. Artefatos: `frontend/test-results/bilhete_browser_test_781e63e3080dbc60`.
+- Três migrations aplicadas no MySQL local após backup `.runtime/bilhete-before-audit-20261201-143144.sql`. Dados e grants anteriores comparados e preservados, sem seed. Schema atual: dez tabelas além de migrations; 24 recursos e 42 permissões padrão.
+- Histórico inicia após a instalação; não há reconstrução retroativa. Login/logout não geram eventos próprios. Tarefas automáticas/cadastro sem sessão têm responsável nulo. O rollback elimina os novos registros de auditoria. Site principal mantido desligado.
+
+## Controllers na subpasta Api — 01/12/2026
+
+- Movidos os sete controllers da API para `app/Http/Controllers/Api`, com namespaces e imports das rotas atualizados. Classe base Controller mantida no diretório original. URLs, nomes, middlewares e contratos JSON preservados.
+- `php tests/permission_architecture.php` passou em SQLite isolado, incluindo fluxos funcionais, sorteio e autorização. `php artisan route:list --path=api --except-vendor` confirmou as 26 rotas apontando para os controllers Api. Site principal mantido desligado.
+
+## Formatação e legibilidade — 01/12/2026
+
+- Padronizados indentação, espaçamento e quebras de linha no código PHP, Svelte, JavaScript e CSS, incluindo testes. Adicionado `.editorconfig` na pasta de trabalho com quatro espaços para PHP e dois para os demais arquivos. A alteração preserva regras de negócio, contratos JSON e estrutura do banco.
+- Suítes de permissões, atualização com dados legados e migração de papéis passaram em SQLite. A suíte MySQL passou com permissões, sorteio e concorrência de reservas em banco descartável.
+- `npm run check` passou sem erros ou avisos; `npm run build` concluiu a compilação.
+- `npm run test:e2e` passou no Edge, incluindo sorteio, campanhas, reservas e documentos, sem exceções JavaScript. Artefatos: `frontend/test-results/bilhete_browser_test_c3752a1ab2cd9aa5`. Os servidores temporários foram encerrados; site principal permanece desligado.
+
+## Sorteio automático — 01/12/2026
+
+- Escolha manual substituída por sorteio no servidor com `random_int`, com chances iguais por número confirmado. Acionado pelo organizador no Estúdio após o período; não é executado por agendamento.
+- O sorteio mantém autorização, propriedade, bloqueio da campanha e transação. Persiste vencedor e encerramento juntos; rejeita escolha manual, repetição, prazo não encerrado e ausência de números confirmados. Não modifica schema nem permissões.
+- `php tests/permission_architecture.php` e `php -d extension=pdo_mysql tests/mysql_architecture.php` passaram nesta alteração. Testes cobrem elegibilidade (excluindo números livres, pendentes e expirados), prazo, autorização, escolha manual rejeitada, resultado persistido, repetição bloqueada e campanha vazia preservada. A suíte MySQL também preservou os testes de concorrência de reservas.
+- `npm run check`: zero erros e avisos. `npm run build`: compilação concluída.
+- `npm run test:e2e` passou no Edge, incluindo o clique em Sortear ganhador, resultado entre os números confirmados, encerramento e remoção do botão após o sorteio. Nenhuma exceção JavaScript. Artefatos: `frontend/test-results/bilhete_browser_test_0b42ed06114e01bf`. Banco e servidores de teste encerrados ao final; site principal mantido desligado.
+
 ## Perfil de consulta e remoções adicionais — 20/11/2026
 
 - Retirados edição de perfil, recuperação/redefinição de senha e pausa/retomada de campanhas. O perfil conserva os dados do cadastro e fica somente para consulta. Cadastro e login permanecem disponíveis.

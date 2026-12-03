@@ -9,4 +9,3 @@ class DecisionRequest extends BaseRequest
         return ['approve' => 'required|boolean', 'reason' => 'required|string|max:500'];
     }
 }
-

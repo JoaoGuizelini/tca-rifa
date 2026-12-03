@@ -3,12 +3,22 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
-        DB::table('permissions')->whereIn('resource_id', DB::table('resources')->select('id')
-            ->whereIn('name', ['favorite.store', 'review.store', 'report.store', 'report.resolve']))->delete();
+        DB::table('permissions')
+            ->whereIn(
+                'resource_id',
+                DB::table('resources')
+                    ->select('id')
+                    ->whereIn('name', [
+                        'favorite.store',
+                        'review.store',
+                        'report.store',
+                        'report.resolve',
+                    ]),
+            )
+            ->delete();
     }
 
     public function down(): void
@@ -24,7 +34,10 @@ return new class extends Migration
         foreach ($grants as $resource => $names) {
             foreach ($names as $role) {
                 if (isset($roles[$role], $resources[$resource])) {
-                    DB::table('permissions')->insertOrIgnore(['role_id' => $roles[$role], 'resource_id' => $resources[$resource]]);
+                    DB::table('permissions')->insertOrIgnore([
+                        'role_id' => $roles[$role],
+                        'resource_id' => $resources[$resource],
+                    ]);
                 }
             }
         }

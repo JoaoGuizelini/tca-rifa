@@ -22,7 +22,13 @@ class RegisterRequest extends BaseRequest
             'name' => 'required|string|max:100',
             'email' => ['required', 'email', 'max:200', Rule::unique('users')->ignore($userId)],
             'phone' => 'required|digits_between:10,11',
-            'cpf' => ['bail', 'required', 'digits:11', new Cpf, Rule::unique('users')->ignore($userId)],
+            'cpf' => [
+                'bail',
+                'required',
+                'digits:11',
+                new Cpf(),
+                Rule::unique('users')->ignore($userId),
+            ],
         ];
     }
 
@@ -31,4 +37,3 @@ class RegisterRequest extends BaseRequest
         return $this->details() + ['password' => 'required|string|min:10|max:72|confirmed'];
     }
 }
-

@@ -13,14 +13,25 @@ abstract class BaseService
         return $this->getRepository()->list($arrWith, $where, $orderBy);
     }
 
-    public function allPaginate(array $arrWith = [], array $where = [], string $orderBy = 'id', int $limit = 6)
-    {
+    public function allPaginate(
+        array $arrWith = [],
+        array $where = [],
+        string $orderBy = 'id',
+        int $limit = 6,
+    ) {
         return $this->getRepository()->listPaginate($arrWith, $where, $orderBy, $limit);
     }
 
     public function find(int|string $id, array $with = [])
     {
         return $this->getRepository()->find($id, $with);
+    }
+
+    public function audit(
+        int|string $id,
+        array $filters = [],
+    ): \Illuminate\Contracts\Pagination\LengthAwarePaginator {
+        return $this->getRepository()->audit($id, $filters);
     }
 
     public function store(array $data)

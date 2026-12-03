@@ -40,12 +40,18 @@ class OrganizerService
             DB::transaction(function () use ($data, $user, &$path) {
                 $this->users->lock($user->id);
                 $old = $this->repository->find($user->id);
-                abort_if($old && $old->status !== 'rejeitado', 409, 'Já existe uma solicitação em análise ou aprovada.');
+                abort_if(
+                    $old && $old->status !== 'rejeitado',
+                    409,
+                    'Já existe uma solicitação em análise ou aprovada.',
+                );
                 $data['document'] = $path = $data['document']->store('identidade', 'local');
                 $this->repository->submit($user->id, $data);
             });
         } catch (\Throwable $error) {
-            if ($path) Storage::disk('local')->delete($path);
+            if ($path) {
+                Storage::disk('local')->delete($path);
+            }
             throw $error;
         }
     }
@@ -57,7 +63,9 @@ class OrganizerService
         return DB::transaction(function () use ($id, $data, $user) {
             $status = (bool) $data['approve'] ? 'aprovado' : 'rejeitado';
             abort_unless($this->repository->decide($id, $status, $data['reason']), 409);
-            if ($data['approve']) $this->users->approveOrganizer($id);
+            if ($data['approve']) {
+                $this->users->approveOrganizer($id);
+            }
 
             return ['status' => $status];
         });

@@ -24,4 +24,3 @@ class OrganizerPolicy
         return $this->service->isAuthorized('organizer.document', $user);
     }
 }
-

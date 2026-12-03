@@ -24,14 +24,35 @@ abstract class BaseRepository
         return $this->query($arrWith, $where)->orderBy($orderBy)->get();
     }
 
-    public function listPaginate(array $arrWith = [], array $where = [], string $orderBy = 'id', int $limit = 6)
-    {
+    public function listPaginate(
+        array $arrWith = [],
+        array $where = [],
+        string $orderBy = 'id',
+        int $limit = 6,
+    ) {
         return $this->query($arrWith, $where)->orderBy($orderBy)->paginate($limit);
     }
 
     public function find(int|string $id, array $arrWith = []): ?Model
     {
         return $this->query($arrWith)->find($id);
+    }
+
+    public function audit(
+        int|string $id,
+        array $filters = [],
+    ): \Illuminate\Contracts\Pagination\LengthAwarePaginator {
+        $row = $this->getModel()->newQuery()->findOrFail($id);
+        if (!($row instanceof \OwenIt\Auditing\Contracts\Auditable)) {
+            throw new \LogicException('Este Model não possui auditoria.');
+        }
+
+        $query = $row->audits()->with('user:id,name');
+        if (!empty($filters['event'])) {
+            $query->where('event', $filters['event']);
+        }
+
+        return $query->orderByDesc('id')->paginate(20, ['*'], 'page', $filters['page'] ?? 1);
     }
 
     public function store(array $data): Model

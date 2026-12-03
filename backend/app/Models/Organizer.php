@@ -4,8 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Organizer extends Model
+class Organizer extends Model implements \OwenIt\Auditing\Contracts\Auditable
 {
+    use \OwenIt\Auditing\Auditable;
+
+    protected $auditInclude = ['public_name', 'status', 'reason'];
+
     protected $fillable = ['public_name', 'bio', 'document'];
 
     protected $primaryKey = 'user_id';
@@ -18,4 +22,3 @@ class Organizer extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 }
-

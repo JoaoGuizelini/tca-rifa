@@ -25,9 +25,11 @@ class AdminService
     {
         Gate::forUser($user)->authorize('administer', User::class);
 
-        return ['users' => $this->users->listForAdministration(),
+        return [
+            'users' => $this->users->listForAdministration(),
             'organizers' => $this->organizers->listForAdministration(),
-            'campaigns' => $this->campaigns->listForAdministration()];
+            'campaigns' => $this->campaigns->listForAdministration(),
+        ];
     }
 
     public function campaign(int $id, array $data, User $user): array
@@ -36,13 +38,24 @@ class AdminService
 
         return DB::transaction(function () use ($id, $data, $user) {
             $campaign = $this->campaigns->lock($id);
-            abort_unless($campaign && $campaign->status === 'pendente', 409, 'Campanha fora da fila.');
+            abort_unless(
+                $campaign && $campaign->status === 'pendente',
+                409,
+                'Campanha fora da fila.',
+            );
             $status = (bool) $data['approve'] ? 'ativa' : 'rejeitada';
             if ($status === 'ativa') {
-                abort_if($campaign->ends < now('America/Sao_Paulo')->toDateString(), 422, 'O período já terminou.');
+                abort_if(
+                    $campaign->ends < now('America/Sao_Paulo')->toDateString(),
+                    422,
+                    'O período já terminou.',
+                );
                 $this->tickets->generate($id, $campaign->quantity);
             }
-            $this->campaigns->saveChanges($campaign, ['status' => $status, 'reason' => $data['reason']]);
+            $this->campaigns->saveChanges($campaign, [
+                'status' => $status,
+                'reason' => $data['reason'],
+            ]);
 
             return ['status' => $status];
         });
@@ -58,5 +71,4 @@ class AdminService
             $this->users->suspend($id, $suspended);
         });
     }
-
 }

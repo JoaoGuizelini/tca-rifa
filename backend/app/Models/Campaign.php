@@ -5,11 +5,35 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class Campaign extends Model
+class Campaign extends Model implements \OwenIt\Auditing\Contracts\Auditable
 {
+    use \OwenIt\Auditing\Auditable;
+
+    protected $auditInclude = [
+        'title',
+        'prize',
+        'quantity',
+        'price',
+        'starts',
+        'ends',
+        'category_id',
+        'owner_id',
+        'status',
+        'reason',
+        'winner',
+    ];
+
     protected $fillable = [
-        'title', 'description', 'prize', 'rules', 'quantity', 'price',
-        'starts', 'ends', 'category_id', 'photos',
+        'title',
+        'description',
+        'prize',
+        'rules',
+        'quantity',
+        'price',
+        'starts',
+        'ends',
+        'category_id',
+        'photos',
     ];
 
     protected function casts(): array

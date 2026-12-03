@@ -14,11 +14,8 @@ class UserPolicy
         return $this->service->isAuthorized('admin.index', $user);
     }
 
-
     public function suspend(User $user): bool
     {
         return $this->service->isAuthorized('user.suspend', $user);
     }
-
 }
-

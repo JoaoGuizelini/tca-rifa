@@ -44,11 +44,21 @@ Os papéis são definidos pelo Model Role, pela tabela roles e pelo relacionamen
 
 As permissões seguem o padrão Resource, Permission e PermissionService do ZIP. Para atualizar um banco existente, faça backup e execute `php artisan migrate --seed`: serão criadas resources e permissions e carregadas as associações iniciais. O runtime consulta as associações no banco em cada requisição protegida, sem cache de sessão. Reexecutar PermissionSeeder reaplica os grants padrão, inclusive os que foram revogados. Veja `ARQUITETURA.md` para o mapa e os testes.
 
-A versão simplificada remove favoritos, avaliações, denúncias, destaque, notificações internas, atividades e fotos além da primeira. Para atualizar uma instalação com esses recursos, faça backup e execute `php artisan migrate`; não é necessário reexecutar os seeders para a remoção. As migrations preservam usuários, campanhas, reservas, números e permissões principais. O rollback restaura estruturas vazias, não os dados removidos. A campanha mantém até uma foto. O schema final tem nove tabelas além da tabela migrations.
+A versão simplificada remove favoritos, avaliações, denúncias, destaque, notificações internas, atividades e fotos além da primeira. Para atualizar uma instalação com esses recursos, faça backup e execute `php artisan migrate`; não é necessário reexecutar os seeders para a remoção. As migrations preservam usuários, campanhas, reservas, números e permissões principais. O rollback restaura estruturas vazias, não os dados removidos. A campanha mantém até uma foto. Com a auditoria adicionada em 01/12/2026, o schema final tem dez tabelas além da tabela migrations.
 
 ## Simplificação de conta e campanhas — 20/11/2026
 
 O perfil é somente para consulta e conserva os dados do cadastro. Edição de perfil, recuperação/redefinição de senha e pausa/retomada de campanhas foram removidas. Cadastro e login continuam disponíveis. As quatro migrations de 20/11 removem a tabela de tokens e o recurso profile.update com seus grants, e convertem campanhas antigas pausadas em ativas, preservando as verificações de período e reserva. Faça backup antes de executar php artisan migrate, sem seed em instalações existentes. O rollback recria a tabela de tokens vazia; não recupera tokens nem o estado pausado anterior.
+
+## Auditoria
+
+Implementada com o pacote owen-it/laravel-auditing, como no ZIP de referência, registrando responsável, data, evento e valores anteriores/novos das alterações em campanhas, categorias, organizadores, reservas e papéis/suspensão de usuários. Senhas, tokens, documentos e dados pessoais de contato não entram nos valores auditados. Login/logout não possuem registros próprios.
+
+No painel administrativo, abra Auditoria e filtre por tipo, ID do registro ou evento. A consulta é paginada e exige a permissão audit.index, inicialmente administrativa. Registros não são editáveis pela interface. A identificação do responsável usa a sessão atual; tarefas do sistema e cadastro sem sessão ficam sem usuário responsável.
+
+Para consultar um registro diretamente, use Ver histórico na página da campanha ou nas listas administrativas de campanhas, organizadores, usuários e categorias. A consulta individual utiliza audit($id) nas classes base, com a mesma permissão de auditoria, filtro por evento e paginação. Registros excluídos continuam acessíveis pelos filtros da aba Auditoria.
+
+Para atualizar uma instalação, faça backup e execute php artisan migrate sem seed. São três migrations novas, uma por tabela afetada. O histórico começa após a instalação; não recupera alterações antigas. O rollback elimina os novos registros de auditoria. Para testar, execute php tests/audit_architecture.php no backend.
 
 ## Roteiro de uso
 
@@ -61,9 +71,9 @@ O perfil é somente para consulta e conserva os dados do cadastro. Edição de p
 7. Como participante, pesquise campanhas, escolha números e faça uma reserva. Confirme a participação em até 15 minutos pela Minha área.
 8. Consulte o histórico das reservas, participações e resultados na Minha área.
 9. O organizador pode cancelar campanhas. O cancelamento exige ausência de reservas vigentes e participações confirmadas. Rascunhos e campanhas rejeitadas podem ser editados.
-10. Após o último dia da campanha, o organizador publica manualmente um número contemplado que tenha participação confirmada.
+10. Após o último dia da campanha, o organizador clica em Sortear ganhador no Estúdio. O servidor sorteia um número entre as participações confirmadas, publica o resultado e encerra a campanha. Cada número confirmado tem a mesma chance; reservas pendentes e expiradas não participam. Não é possível escolher o vencedor nem repetir o sorteio. Sem números confirmados, a campanha não é encerrada pelo sorteio.
 
-A confirmação de participação é uma operação acadêmica. Não há integração de cobrança ou processamento de pagamentos. A verificação de identidade é uma análise manual dos documentos pelo administrador. O resultado é informado pelo organizador, sem sorteio automático.
+A confirmação de participação é uma operação acadêmica. Não há integração de cobrança ou processamento de pagamentos. A verificação de identidade é uma análise manual dos documentos pelo administrador. O sorteio é acionado pelo organizador e a escolha do número é automática no servidor, usando random_int do PHP. Não é agendado automaticamente pelo relógio.
 
 ## Estrutura e requisitos do trabalho
 
@@ -74,12 +84,12 @@ O padrão de camadas segue o `laravel-base.zip` fornecido pelo usuário. Todos o
 | Front-end desacoplado | Svelte em frontend e API Laravel em backend |
 | Pelo menos cinco páginas | Login, cadastro, marketplace, campanha, organizador, área, perfil de consulta, estúdio e administração |
 | Componentes e estado | Componentes Svelte, $state, $derived e $effect e consultas por API |
-| Banco com pelo menos cinco tabelas | 9 tabelas de domínio e infraestrutura em migrações Laravel, além da tabela de migrações |
+| Banco com pelo menos cinco tabelas | 10 tabelas de domínio e infraestrutura em migrações Laravel, além da tabela de migrações |
 | Autenticação e papéis | Participante, organizador e administrador, com sessões Laravel |
 | Autorização por requisição | Middleware de acesso, restrições por papel e verificação de propriedade |
 | Organização em camadas | Controllers, Services, Repository, Model e migrações |
 
-As senhas usam hash do Laravel. As consultas usam Query Builder e parâmetros. A interface escapa texto pelo Svelte. As mutações exigem token CSRF. Reservas utilizam transação, bloqueio da campanha e unicidade por campanha/número. Documentos ficam em armazenamento privado e seu download exige permissão administrativa. Não há mais histórico de atividades ou central de notificações internas; logs operacionais do Laravel continuam disponíveis.
+As senhas usam hash do Laravel. As consultas usam Query Builder e parâmetros. A interface escapa texto pelo Svelte. As mutações exigem token CSRF. Reservas utilizam transação, bloqueio da campanha e unicidade por campanha/número. Documentos ficam em armazenamento privado e seu download exige permissão administrativa. A aba Administração → Auditoria registra alterações das entidades, conforme o ZIP de referência. A antiga tabela activities e a central de notificações internas continuam removidas; logs operacionais do Laravel permanecem disponíveis.
 
 Os arquivos de execução, documentos enviados, senhas locais, logs e banco de testes foram excluídos do ZIP. Execute prepare.php para criar as pastas necessárias.
 

@@ -9,4 +9,3 @@ class SuspensionRequest extends BaseRequest
         return ['suspended' => 'required|boolean'];
     }
 }
-

@@ -1,2 +1,2 @@
 <?php
-return [];
+return [OwenIt\Auditing\AuditingServiceProvider::class];

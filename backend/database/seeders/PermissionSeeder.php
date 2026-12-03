@@ -18,7 +18,10 @@ class PermissionSeeder extends Seeder
             $resources = Resource::pluck('id', 'name');
             foreach (config('permissions') as $role => $names) {
                 foreach ($names as $name) {
-                    Permission::query()->insertOrIgnore(['role_id' => $roles[$role], 'resource_id' => $resources[$name]]);
+                    Permission::query()->insertOrIgnore([
+                        'role_id' => $roles[$role],
+                        'resource_id' => $resources[$name],
+                    ]);
                 }
             }
         });
