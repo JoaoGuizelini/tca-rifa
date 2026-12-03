@@ -8,9 +8,11 @@ use App\Http\Controllers\Api\OrganizerController;
 use App\Http\Controllers\Api\ReservationController;
 use Illuminate\Support\Facades\Route;
 
-// Inherits /api, web, access, auth.session and permission from web.php.
+// Inherits /api, auth:sanctum, access and permission from web.php.
 Route::get('eu', [AccountController::class, 'show'])->name('account.show');
-Route::get('categorias', [CategoryController::class, 'index'])->name('category.index');
+Route::apiResource('categorias', CategoryController::class)
+    ->only(['index'])
+    ->names(['index' => 'category.index']);
 Route::get('campanhas', [CampaignController::class, 'index'])->name('campaign.index');
 Route::get('campanhas/{id}', [CampaignController::class, 'show'])
     ->whereNumber('id')

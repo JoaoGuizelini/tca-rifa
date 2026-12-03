@@ -5,6 +5,7 @@
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.33",
+        "laravel/sanctum": "^4.5",
         "owen-it/laravel-auditing": "^14.0"
     },
     "autoload": {

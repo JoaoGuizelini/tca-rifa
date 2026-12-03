@@ -7,6 +7,16 @@ use Illuminate\Validation\Rule;
 
 class RegisterRequest extends BaseRequest
 {
+    public function messages(): array
+    {
+        return [
+            'email.unique' => 'Este e-mail já está cadastrado.',
+            'cpf.unique' => 'Este CPF já está cadastrado.',
+            'phone.digits_between' => 'Informe um telefone com DDD e 10 ou 11 dígitos.',
+            'password.confirmed' => 'A confirmação da senha não coincide.',
+        ];
+    }
+
     protected function prepareForValidation(): void
     {
         $this->merge([
@@ -34,6 +44,9 @@ class RegisterRequest extends BaseRequest
 
     public function rules(): array
     {
-        return $this->details() + ['password' => 'required|string|min:10|max:72|confirmed'];
+        return $this->details() + [
+            'password' => 'required|string|min:10|max:72|confirmed',
+            'device_name' => 'sometimes|required|string|max:100',
+        ];
     }
 }

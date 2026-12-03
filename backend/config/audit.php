@@ -5,7 +5,7 @@ return [
     'implementation' => App\Models\Audit::class,
     'user' => [
         'morph_prefix' => 'user',
-        'guards' => ['web'],
+        'guards' => ['sanctum'],
         'resolver' => OwenIt\Auditing\Resolvers\UserResolver::class,
     ],
     'resolvers' => [

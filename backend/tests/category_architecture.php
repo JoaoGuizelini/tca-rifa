@@ -55,14 +55,18 @@ function http(
     int $expected = 200,
     array $files = [],
     bool $raw = false,
+    ?string $token = null,
 ) {
     global $kernel;
     app('session')->driver()->flush();
     Auth::forgetGuards();
-    if ($user) {
-        Auth::guard()->setUser($user);
-    }
     $server = ['HTTP_ACCEPT' => 'application/json'];
+    if ($token === null && $user) {
+        $token = $user->createToken('Teste HTTP', ['*'], now()->addHour())->plainTextToken;
+    }
+    if ($token !== null) {
+        $server['HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
+    }
     if (!$files) {
         $server['CONTENT_TYPE'] = 'application/json';
     }
@@ -75,7 +79,6 @@ function http(
         $server,
         $files ? null : json_encode($data, JSON_THROW_ON_ERROR),
     );
-    $request->setUserResolver(fn() => $user);
     $response = $kernel->handle($request);
     $kernel->terminate($request, $response);
     check(
@@ -127,7 +130,9 @@ foreach ([$participant, $organizer] as $user) {
 }
 $suspended = clone $admin;
 $suspended->suspended = true;
+$suspended->save();
 http('GET', '/api/categorias', $suspended, expected: 403);
+$suspended->forceFill(['suspended' => false])->save();
 
 http('POST', '/api/admin/categorias', $admin, [], 422);
 http('POST', '/api/admin/categorias', $admin, ['name' => str_repeat('a', 61)], 422);

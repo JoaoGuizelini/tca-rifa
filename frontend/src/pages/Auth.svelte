@@ -1,13 +1,14 @@
 <script>
-  import { api } from '../api.js';
+  import { api, setAccessToken } from '../api.js';
   import { values } from '../lib/data.svelte.js';
   import Field from '../components/Field.svelte';
   import Form from '../components/Form.svelte';
   let { page, onUser } = $props();
   let mode = $derived(page === 'cadastro' ? 'cadastro' : 'login');
   async function submit(form) {
-    const user = await api(mode, values(form));
-    onUser(user);
+    const result = await api(mode, { ...values(form), device_name: 'Bilhete Svelte' });
+    setAccessToken(result.token);
+    onUser(result.user);
     location.hash = '/';
   }
 </script>

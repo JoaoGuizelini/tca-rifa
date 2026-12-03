@@ -1,6 +1,6 @@
 # Bilhete — marketplace de campanhas
 
-Projeto acadêmico com Svelte 5, Laravel 13 e MySQL 8.4. A interface se comunica com a API por JSON e cookies de sessão. O conteúdo da plataforma exige login, inclusive o perfil de organizador, visível a todos os usuários autenticados.
+Projeto acadêmico com Svelte 5, Laravel 13 e MySQL 8.4. A interface se comunica com a API por JSON e tokens Bearer do Laravel Sanctum. O conteúdo da plataforma exige login, inclusive o perfil de organizador, visível a todos os usuários autenticados.
 
 ## Preparar o ambiente
 
@@ -18,7 +18,7 @@ php artisan migrate --seed
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-A primeira execução do seeder exibe senhas aleatórias para `admin@bilhete.test`, `aurora@bilhete.test` e `alex@bilhete.test`. Guarde essas senhas. Os perfis são administrador, organizador e participante, respectivamente. O seeder preserva bancos que já possuem usuários. Os dados de demonstração são fictícios.
+A primeira execução do seeder cria `admin@bilhete.test`, `aurora@bilhete.test` e `alex@bilhete.test`, todos com a senha de demonstração `Bilhete123!`. Os perfis são administrador, organizador e participante, respectivamente. O seeder preserva bancos que já possuem usuários, inclusive suas senhas. Os dados de demonstração são fictícios.
 
 5. Abra outro terminal na pasta `frontend`.
 
@@ -27,7 +27,7 @@ npm install
 npm run dev
 ```
 
-6. Acesse `http://localhost:5173`. Use sempre esse endereço para manter cookies de sessão consistentes.
+6. Acesse `http://localhost:5173`. O token fica no sessionStorage dessa origem e é preservado ao recarregar a aba.
 
 O front-end atual usa Svelte 5. Execute `npm run check` para verificar os componentes e `npm run build` para gerar a versão de produção em frontend/dist. O comando `npm run test:e2e` valida a interface no Edge instalado, com MySQL e armazenamento temporários; veja `ARQUITETURA.md` para os pré-requisitos e detalhes.
 7. Em um terceiro terminal, na pasta `backend`, execute `php artisan schedule:work`. Esse processo libera reservas expiradas a cada minuto. A API também libera reservas vencidas ao consultar ou reservar números.
@@ -44,17 +44,25 @@ Os papéis são definidos pelo Model Role, pela tabela roles e pelo relacionamen
 
 As permissões seguem o padrão Resource, Permission e PermissionService do ZIP. Para atualizar um banco existente, faça backup e execute `php artisan migrate --seed`: serão criadas resources e permissions e carregadas as associações iniciais. O runtime consulta as associações no banco em cada requisição protegida, sem cache de sessão. Reexecutar PermissionSeeder reaplica os grants padrão, inclusive os que foram revogados. Veja `ARQUITETURA.md` para o mapa e os testes.
 
-A versão simplificada remove favoritos, avaliações, denúncias, destaque, notificações internas, atividades e fotos além da primeira. Para atualizar uma instalação com esses recursos, faça backup e execute `php artisan migrate`; não é necessário reexecutar os seeders para a remoção. As migrations preservam usuários, campanhas, reservas, números e permissões principais. O rollback restaura estruturas vazias, não os dados removidos. A campanha mantém até uma foto. Com a auditoria adicionada em 01/12/2026, o schema final tem dez tabelas além da tabela migrations.
+A versão simplificada remove favoritos, avaliações, denúncias, destaque, notificações internas, atividades e fotos além da primeira. Para atualizar uma instalação com esses recursos, faça backup e execute `php artisan migrate`; não é necessário reexecutar os seeders para a remoção. As migrations preservam usuários, campanhas, reservas, números e permissões principais. O rollback restaura estruturas vazias, não os dados removidos. A campanha mantém até uma foto. Com a auditoria adicionada em 01/12/2026, o schema tinha dez tabelas; com os tokens Sanctum de 03/12/2026, o schema final tem onze tabelas além da tabela migrations.
 
 ## Simplificação de conta e campanhas — 20/11/2026
 
-O perfil é somente para consulta e conserva os dados do cadastro. Edição de perfil, recuperação/redefinição de senha e pausa/retomada de campanhas foram removidas. Cadastro e login continuam disponíveis. As quatro migrations de 20/11 removem a tabela de tokens e o recurso profile.update com seus grants, e convertem campanhas antigas pausadas em ativas, preservando as verificações de período e reserva. Faça backup antes de executar php artisan migrate, sem seed em instalações existentes. O rollback recria a tabela de tokens vazia; não recupera tokens nem o estado pausado anterior.
+O perfil é somente para consulta e conserva os dados do cadastro. Edição de perfil, recuperação/redefinição de senha e pausa/retomada de campanhas foram removidas. Cadastro e login continuam disponíveis. As quatro migrations de 20/11 removem a tabela de recuperação de senha e o recurso profile.update com seus grants, e convertem campanhas antigas pausadas em ativas, preservando as verificações de período e reserva. Faça backup antes de executar php artisan migrate, sem seed em instalações existentes. O rollback recria a tabela de tokens vazia; não recupera tokens nem o estado pausado anterior.
+
+## Autenticação por tokens Sanctum — 03/12/2026
+
+Login e cadastro retornam token, token_type (Bearer), expires_at e user. O Svelte envia device_name e guarda apenas o token em sessionStorage da aba. Cada requisição autenticada envia Authorization: Bearer <token>, sem cookies. Tokens valem oito horas; o logout revoga o token atual e remove a cópia da aba. Outros tokens emitidos continuam válidos até expirar ou serem revogados. Suspensão, mudança de papel e permissões são verificadas no banco em cada acesso.
+
+A API não usa mais autenticação por sessão, nem o endpoint /api/csrf. Após atualizar, entre novamente. Fotos e documentos privados são obtidos com Bearer, sem expor token na URL. O agendador remove diariamente tokens expirados há mais de 24 horas. Não é necessário instalar Breeze nem trocar o Svelte.
+
+Para atualizar um banco existente, faça backup e execute php artisan migrate sem seed. A migration 2026_12_03_000000 cria apenas personal_access_tokens e preserva os dados anteriores. O rollback elimina tokens e exige novo login após reaplicar. A suíte php tests/token_authentication.php verifica o fluxo em SQLite; o runner MySQL também a inclui.
 
 ## Auditoria
 
 Implementada com o pacote owen-it/laravel-auditing, como no ZIP de referência, registrando responsável, data, evento e valores anteriores/novos das alterações em campanhas, categorias, organizadores, reservas e papéis/suspensão de usuários. Senhas, tokens, documentos e dados pessoais de contato não entram nos valores auditados. Login/logout não possuem registros próprios.
 
-No painel administrativo, abra Auditoria e filtre por tipo, ID do registro ou evento. A consulta é paginada e exige a permissão audit.index, inicialmente administrativa. Registros não são editáveis pela interface. A identificação do responsável usa a sessão atual; tarefas do sistema e cadastro sem sessão ficam sem usuário responsável.
+No painel administrativo, abra Auditoria e filtre por tipo, ID do registro ou evento. A consulta é paginada e exige a permissão audit.index, inicialmente administrativa. Registros não são editáveis pela interface. A identificação do responsável usa o usuário autenticado pelo Sanctum; tarefas do sistema e cadastro sem token ficam sem usuário responsável.
 
 Para consultar um registro diretamente, use Ver histórico na página da campanha ou nas listas administrativas de campanhas, organizadores, usuários e categorias. A consulta individual utiliza audit($id) nas classes base, com a mesma permissão de auditoria, filtro por evento e paginação. Registros excluídos continuam acessíveis pelos filtros da aba Auditoria.
 
@@ -84,12 +92,12 @@ O padrão de camadas segue o `laravel-base.zip` fornecido pelo usuário. Todos o
 | Front-end desacoplado | Svelte em frontend e API Laravel em backend |
 | Pelo menos cinco páginas | Login, cadastro, marketplace, campanha, organizador, área, perfil de consulta, estúdio e administração |
 | Componentes e estado | Componentes Svelte, $state, $derived e $effect e consultas por API |
-| Banco com pelo menos cinco tabelas | 10 tabelas de domínio e infraestrutura em migrações Laravel, além da tabela de migrações |
-| Autenticação e papéis | Participante, organizador e administrador, com sessões Laravel |
+| Banco com pelo menos cinco tabelas | 11 tabelas de domínio e infraestrutura em migrações Laravel, além da tabela de migrações |
+| Autenticação e papéis | Participante, organizador e administrador, com tokens Sanctum |
 | Autorização por requisição | Middleware de acesso, restrições por papel e verificação de propriedade |
 | Organização em camadas | Controllers, Services, Repository, Model e migrações |
 
-As senhas usam hash do Laravel. As consultas usam Query Builder e parâmetros. A interface escapa texto pelo Svelte. As mutações exigem token CSRF. Reservas utilizam transação, bloqueio da campanha e unicidade por campanha/número. Documentos ficam em armazenamento privado e seu download exige permissão administrativa. A aba Administração → Auditoria registra alterações das entidades, conforme o ZIP de referência. A antiga tabela activities e a central de notificações internas continuam removidas; logs operacionais do Laravel permanecem disponíveis.
+As senhas usam hash do Laravel. As consultas usam Query Builder e parâmetros. A interface escapa texto pelo Svelte. Requisições protegidas exigem Authorization: Bearer; cookies não autenticam a API. Reservas utilizam transação, bloqueio da campanha e unicidade por campanha/número. Documentos ficam em armazenamento privado e seu download exige permissão administrativa. A aba Administração → Auditoria registra alterações das entidades, conforme o ZIP de referência. A antiga tabela activities e a central de notificações internas continuam removidas; logs operacionais do Laravel permanecem disponíveis.
 
 Os arquivos de execução, documentos enviados, senhas locais, logs e banco de testes foram excluídos do ZIP. Execute prepare.php para criar as pastas necessárias.
 

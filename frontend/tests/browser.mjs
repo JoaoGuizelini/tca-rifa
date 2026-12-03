@@ -134,10 +134,29 @@ try {
     'frontend',
   );
   await ready(base);
-  await ready(base + '/api/csrf');
+  // The API is stateless: no CSRF cookie handshake is required.
   browser = await chromium.launch({ channel: 'msedge', headless: true });
 
   const participant = (currentPage = await login('alex'));
+  const participantToken = await participant.evaluate(() =>
+    sessionStorage.getItem('bilhete_access_token'),
+  );
+  assert.ok(participantToken, 'Login não armazenou o token da aba');
+  await participant.reload();
+  await heading(participant, 'Explore as campanhas');
+  assert.equal(
+    (await participant.request.get(base + '/api/eu')).status(),
+    401,
+    'Cookies autenticaram sem Bearer',
+  );
+  assert.equal(
+    (
+      await participant.request.get(base + '/api/eu', {
+        headers: { Authorization: 'Bearer ' + participantToken },
+      })
+    ).status(),
+    200,
+  );
   assert.equal(await participant.locator('.hero').count(), 0, 'Destaque ainda aparece no catálogo');
   await participant.getByLabel('Pesquisar campanha').fill('Câmera');
   await participant.locator('.cards .card').filter({ hasText: 'Câmera analógica' }).waitFor();
@@ -280,6 +299,12 @@ try {
   await campaign.getByText(/cancelada/).waitFor();
 
   await admin.getByRole('button', { name: 'Categorias', exact: true }).click();
+  await admin.getByLabel('Nova categoria').fill('Esporte');
+  await admin.getByRole('button', { name: 'Adicionar categoria' }).click();
+  await admin
+    .getByRole('alert')
+    .filter({ hasText: 'Já existe uma categoria com esse nome.' })
+    .waitFor();
   await admin.getByLabel('Nova categoria').fill('Categoria Svelte');
   await admin.getByRole('button', { name: 'Adicionar categoria' }).click();
   const category = await categoryArticle(admin, 'Categoria Svelte');
@@ -349,6 +374,20 @@ try {
 
   await participant.getByRole('button', { name: 'Sair', exact: true }).click();
   await heading(participant, 'Boas-vindas.');
+  assert.equal(
+    await participant.evaluate(() => sessionStorage.getItem('bilhete_access_token')),
+    null,
+  );
+  assert.equal(
+    (
+      await participant.request.get(base + '/api/eu', {
+        headers: { Authorization: 'Bearer ' + participantToken },
+      })
+    ).status(),
+    401,
+    'Logout não revogou o token',
+  );
+  await heading(participant, 'Boas-vindas.');
   assert.equal(await participant.getByRole('link', { name: 'Esqueci minha senha' }).count(), 0);
   await route(participant, 'cadastro');
   await participant.getByLabel('Nome', { exact: true }).fill('Pessoa Svelte');
@@ -380,7 +419,7 @@ try {
   await application.waitFor();
   const [download] = await Promise.all([
     admin.waitForEvent('download'),
-    application.getByRole('link', { name: 'Baixar documento para análise' }).click(),
+    application.getByRole('button', { name: 'Baixar documento para análise' }).click(),
   ]);
   assert.match(download.suggestedFilename(), /identidade\.pdf/);
   await application.getByLabel('Justificativa').fill('Documento aprovado.');

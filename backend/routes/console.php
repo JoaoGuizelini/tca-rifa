@@ -15,3 +15,4 @@ Artisan::command('reservas:expirar', function () {
     $this->info('Reservas expiradas liberadas.');
 })->purpose('Libera os números de reservas vencidas');
 Schedule::command('reservas:expirar')->everyMinute()->withoutOverlapping();
+Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();

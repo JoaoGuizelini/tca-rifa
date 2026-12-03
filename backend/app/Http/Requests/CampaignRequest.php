@@ -4,6 +4,23 @@ namespace App\Http\Requests;
 
 class CampaignRequest extends BaseRequest
 {
+    public function messages(): array
+    {
+        return [
+            'quantity.between' => 'A campanha deve ter entre 1 e 2000 números.',
+            'price.between' => 'O valor por número deve ficar entre R$ 0,01 e R$ 10.000,00.',
+            'starts.date_format' => 'Informe a data inicial no formato AAAA-MM-DD.',
+            'ends.date_format' => 'Informe a data final no formato AAAA-MM-DD.',
+            'ends.after_or_equal' =>
+                'A data final deve ser igual ou posterior à data inicial e à data de hoje.',
+            'category_id.exists' => 'Selecione uma categoria cadastrada.',
+            'photos.max' => 'Envie no máximo uma foto por campanha.',
+            'photos.*.image' => 'Envie uma foto válida para a campanha.',
+            'photos.*.mimes' => 'A foto deve estar no formato JPG, JPEG, PNG ou WEBP.',
+            'photos.*.max' => 'Cada foto deve ter no máximo 4 MB.',
+        ];
+    }
+
     public function rules(): array
     {
         return [

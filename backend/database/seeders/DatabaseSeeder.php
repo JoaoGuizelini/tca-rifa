@@ -7,7 +7,6 @@ use App\Models\Role;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -24,7 +23,7 @@ class DatabaseSeeder extends Seeder
                 ['Alex Silva', 'alex', 'participante', '12345678909'],
             ];
             foreach ($accounts as [$name, $alias, $role, $cpf]) {
-                $pw = Str::password(16, symbols: false);
+                $pw = 'Bilhete123!';
                 $ids[$alias] = DB::table('users')->insertGetId([
                     'name' => $name,
                     'email' => $alias . '@bilhete.test',

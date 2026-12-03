@@ -42,6 +42,8 @@ try {
         require __DIR__ . '/reservation_concurrency.php';
         require __DIR__ . '/permission_architecture.php';
         require __DIR__ . '/audit_architecture.php';
+        require __DIR__ . '/token_authentication.php';
+        require __DIR__ . '/validation_messages.php';
     }
     echo "OK: suíte completa em schema MySQL isolado.\n";
 } finally {

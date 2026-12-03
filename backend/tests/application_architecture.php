@@ -28,7 +28,9 @@ $login = http(
     data: ['email' => strtoupper($participant->email), 'password' => $password],
 );
 check(
-    $login['role'] === 'participante' && !isset($login['password']),
+    $login['user']['role'] === 'participante' &&
+        !isset($login['user']['password']) &&
+        isset($login['token']),
     'Login ou proteção de senha falhou.',
 );
 http('POST', '/api/logout', $participant, expected: 204);
@@ -51,7 +53,7 @@ http(
     data: array_replace($registration, ['cpf' => '11111111111']),
     expected: 422,
 );
-$registered = http('POST', '/api/cadastro', data: $registration);
+$registered = http('POST', '/api/cadastro', data: $registration)['user'];
 check(
     $registered['role'] === 'participante' && !$registered['suspended'],
     'Cadastro aceitou privilégios do cliente ou omitiu os padrões.',

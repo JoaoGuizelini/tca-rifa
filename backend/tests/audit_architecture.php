@@ -95,7 +95,8 @@ foreach (
     [
         'campaign' => 1,
         'category' => $category['id'],
-        'organizer' => Audit::where('auditable_type', Organizer::class)->firstOrFail()->auditable_id,
+        'organizer' => Audit::where('auditable_type', Organizer::class)->firstOrFail()
+            ->auditable_id,
         'reservation' => Reservation::firstOrFail()->id,
         'user' => $participant->id,
     ]
@@ -190,7 +191,12 @@ $campaignsBefore = DB::table('campaigns')->count();
 revoke($admin, 'category.store');
 check(
     Illuminate\Support\Facades\Artisan::call('migrate:rollback', [
-        '--step' => 3,
+        '--step' => 4,
+        '--path' => [
+            'database/migrations/2026_12_01_000000_create_audits_table.php',
+            'database/migrations/2026_12_01_000001_add_audit_resource.php',
+            'database/migrations/2026_12_01_000002_add_audit_permission.php',
+        ],
         '--force' => true,
     ]) === 0,
     'Rollback da auditoria falhou.',

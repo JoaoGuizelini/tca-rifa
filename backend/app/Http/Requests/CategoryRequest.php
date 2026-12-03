@@ -2,14 +2,18 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class CategoryRequest extends FormRequest
+class CategoryRequest extends BaseRequest
 {
-    public function authorize(): bool
+    public function attributes(): array
     {
-        return true;
+        return ['name' => 'nome da categoria'];
+    }
+
+    public function messages(): array
+    {
+        return ['name.unique' => 'Já existe uma categoria com esse nome.'];
     }
 
     public function rules(): array

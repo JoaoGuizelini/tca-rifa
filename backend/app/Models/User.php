@@ -12,6 +12,7 @@ class User extends Authenticatable implements \OwenIt\Auditing\Contracts\Auditab
     protected $auditInclude = ['role_id', 'suspended'];
 
     use Notifiable;
+    use \Laravel\Sanctum\HasApiTokens;
 
     protected $fillable = ['name', 'email', 'cpf', 'phone', 'password'];
 

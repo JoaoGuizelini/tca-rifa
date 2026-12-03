@@ -1,5 +1,23 @@
 # Verificação da entrega
 
+## Sanctum com tokens Bearer — 03/12/2026
+
+- Implementada a mudança solicitada para `laravel/sanctum` 4.5.0, com HasApiTokens, TokenRepository e migration individual personal_access_tokens. Login/cadastro retornam token, token_type, expires_at e user; tokens têm validade de oito horas e hash no banco. Logout revoga apenas o token atual.
+- Rotas mantêm os arquivos separados e passam a usar o grupo api stateless, com auth:sanctum, access e permission nas rotas de domínio. /api/csrf e auth.session foram removidos. Logout exige Sanctum sem negar saída a contas suspensas. Cookies/sessões web não autenticam a API. Matriz mantida em 24 recursos/42 grants.
+- Svelte usa sessionStorage por aba e Authorization Bearer com credentials omit; limpa token no logout/401. Fotos privadas usam fetch e blob URLs, e documentos usam download autenticado. Token não é colocado em URLs. Auditoria usa guard sanctum e permanece sem registrar tokens.
+- `php tests/token_authentication.php` passou em SQLite, incluindo suítes funcional, de permissões e de auditoria. Testou token real, contrato, hash, validade, ausência/token inválido, logout por dispositivo, expiração, suspensão, revogação de grants e rejeição de sessão web. Os helpers das suítes usam tokens reais e os testes antigos foram adaptados.
+- `php tests/simplification_migration.php` e `php tests/role_migration.php` passaram em SQLite. `php -d extension=pdo_mysql tests/mysql_architecture.php` e o cenário simplification passaram em MySQL descartável, incluindo concorrência, permissões, auditoria, tokens e mensagens. A suíte de mensagens limpa apenas seu cache array isolado para não herdar o orçamento de throttle dos testes de autenticação.
+- `npm run check`: zero erros/avisos. `npm run build`: compilação concluída. `npm run test:e2e` passou no Edge, incluindo recarregamento mantendo acesso, cookie sem Bearer rejeitado, token revogado após logout, cadastro, fotos, documento privado, auditoria e demais fluxos. Nenhuma exceção JavaScript. Artefatos: `frontend/test-results/bilhete_browser_test_7e5ca8ca4f3d975c`.
+- Migration aplicada no MySQL local após backup `.runtime/bilhete-before-sanctum-20261203-135304.sql`. Dados anteriores, auditoria, recursos e permissões comparados e preservados, sem seed. Schema atual: onze tabelas além de migrations. Sessões anteriores exigem novo login. Limpeza nativa de tokens expirados agendada diariamente, com retenção de 24 horas após expirar. Site principal mantido desligado.
+
+## Mensagens de validação em português — 03/12/2026
+
+- Ampliadas as traduções de validação e os nomes legíveis dos campos em `lang/pt_BR/validation.php`, incluindo regra prohibited, arquivos, limites e campos de auditoria. `lang/pt_BR.json` traduz o resumo de múltiplos erros do Laravel.
+- Requests passaram a fornecer mensagens contextuais para cadastro, categorias, campanhas, sorteio, reservas, documentos, decisões, suspensão e auditoria. CategoryRequest usa BaseRequest, preservando a autorização por middleware/Policies. Regras, normalização, chaves JSON e códigos HTTP mantidos; nenhum texto é convertido automaticamente para maiúsculas.
+- `php tests/validation_messages.php` passou em SQLite isolado, conferindo mensagens HTTP reais: obrigatoriedade, duplicidade de e-mail/CPF/categoria, telefone, confirmação de senha, datas, preço, quantidade, categoria inexistente, foto única/4 MB, documento/5 MB, números repetidos/limite de 50, vencedor automático, decisões e auditoria. O resumo de múltiplos erros ficou em português, sem placeholders expostos.
+- `php tests/audit_architecture.php` e `php -d extension=pdo_mysql tests/mysql_architecture.php` passaram, incluindo fluxos funcionais, permissões, auditoria, concorrência e a nova suíte de mensagens. Bancos de teste isolados; nenhuma migration ou alteração no banco principal.
+- `npm run test:e2e` passou no Edge, conferindo também a mensagem em português para categoria duplicada e a continuidade do cadastro válido. Nenhuma exceção JavaScript. Artefatos: `frontend/test-results/bilhete_browser_test_fbab9f5972fe2e06`. Servidores temporários encerrados e site principal mantido desligado.
+
 ## Histórico individual com audit($id) — 01/12/2026
 
 - Adicionados audit($id, $filters = []) a BaseRepository e BaseService, seguindo o ZIP, com relação audits(), responsável, filtro por evento e paginação. AuditRepository reutiliza o método base por entidade, mantendo a serialização da consulta global.

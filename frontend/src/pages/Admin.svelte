@@ -1,5 +1,5 @@
 <script>
-  import { api } from '../api.js';
+  import { api, downloadFile } from '../api.js';
   import { useData, values } from '../lib/data.svelte.js';
   import Heading from '../components/Heading.svelte';
   import Wait from '../components/Wait.svelte';
@@ -57,9 +57,11 @@
       <h3>{organizer.public_name}</h3>
       <RecordHistory entity="organizer" id={organizer.user_id} />
       <p>{organizer.bio}</p>
-      {#if organizer.status === 'pendente'}<a href={'/api/admin/documentos/' + organizer.user_id}>
+      {#if organizer.status === 'pendente'}<Action
+          run={() => downloadFile('admin/documentos/' + organizer.user_id)}
+        >
           Baixar documento para análise
-        </a><DecisionForm path={'organizadores/' + organizer.user_id} {update} />{/if}
+        </Action><DecisionForm path={'organizadores/' + organizer.user_id} {update} />{/if}
     </article>
   {/each}
 {:else if tab === 'Usuários'}

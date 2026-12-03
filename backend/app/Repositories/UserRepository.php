@@ -33,6 +33,11 @@ class UserRepository extends BaseRepository
         return $this->model->newQuery()->lockForUpdate()->find($id);
     }
 
+    public function findByEmail(string $email): ?User
+    {
+        return $this->model->newQuery()->where('email', $email)->first();
+    }
+
     public function isSuspended(int $id): bool
     {
         return (bool) $this->model->newQuery()->whereKey($id)->value('suspended');

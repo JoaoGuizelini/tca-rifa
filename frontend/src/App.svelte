@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { api } from './api.js';
+  import { api, getAccessToken } from './api.js';
   import Auth from './pages/Auth.svelte';
   import Shell from './Shell.svelte';
 
@@ -19,13 +19,15 @@
   onMount(() => {
     window.addEventListener('session-expired', expired);
     let active = true;
-    api('eu')
-      .then((result) => {
-        if (active) user = result;
-      })
-      .catch((cause) => {
-        if (active && user !== null) error = cause.message;
-      });
+    if (!getAccessToken()) user = null;
+    else
+      api('eu')
+        .then((result) => {
+          if (active) user = result;
+        })
+        .catch((cause) => {
+          if (active && user !== null) error = cause.message;
+        });
     return () => {
       active = false;
       window.removeEventListener('session-expired', expired);

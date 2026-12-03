@@ -11,6 +11,10 @@ class LoginRequest extends BaseRequest
 
     public function rules(): array
     {
-        return ['email' => 'required|email', 'password' => 'required|string'];
+        return [
+            'email' => 'required|email',
+            'password' => 'required|string',
+            'device_name' => 'sometimes|required|string|max:100',
+        ];
     }
 }

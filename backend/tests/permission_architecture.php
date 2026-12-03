@@ -37,6 +37,7 @@ function revoke(User $user, string $name): void
 foreach (Route::getRoutes() as $route) {
     $middleware = $route->gatherMiddleware();
     if (in_array('access', $middleware, true)) {
+        check(in_array('auth:sanctum', $middleware, true), 'Rota protegida sem Sanctum.');
         check(
             in_array('permission', $middleware, true),
             'Rota protegida sem middleware de permissão.',
@@ -190,12 +191,13 @@ check(
 grant($admin, 'organizer.decide');
 
 Route::get('/api/test-no-name', fn() => ['ok' => true])->middleware([
-    'web',
+    'api',
+    'auth:sanctum',
     'access',
     'permission',
 ]);
 Route::get('/api/test-no-grant', fn() => ['ok' => true])
-    ->middleware(['web', 'access', 'permission'])
+    ->middleware(['api', 'auth:sanctum', 'access', 'permission'])
     ->name('no.grant');
 http('GET', '/api/test-no-name', $admin, expected: 403);
 http('GET', '/api/test-no-grant', $admin, expected: 403);
