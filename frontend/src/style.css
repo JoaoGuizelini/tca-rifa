@@ -1,8 +1,9 @@
 * {
   box-sizing: border-box;
+  font-family: inherit;
 }
 :root {
-  font-family: 'Segoe UI', Arial, sans-serif;
+  font-family: Arial, sans-serif;
   color: #192e28;
   background: #f8f7ef;
   font-size: 16px;
@@ -38,9 +39,9 @@ h3 {
   line-height: 1.2;
 }
 small {
-  font:
-    700 0.75rem/1.5 'Courier New',
-    monospace;
+  font-weight: 700;
+  font-size: 0.75rem;
+  line-height: 1.5;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -235,7 +236,6 @@ details {
 }
 .numbers button {
   padding: 0.5rem;
-  font-family: monospace;
 }
 .available {
   background: white;
@@ -306,7 +306,6 @@ footer span {
 .poster span {
   display: flex;
   justify-content: space-between;
-  font-family: monospace;
 }
 .perforation {
   border-top: 2px dashed #8d9974;

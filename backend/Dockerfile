@@ -11,4 +11,4 @@ COPY . .
 RUN php prepare.php && composer install --no-interaction --prefer-dist --no-dev \
     && rm -f .env
 
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000", "--no-reload"]

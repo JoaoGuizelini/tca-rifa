@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./jsconfig.json",
-    "test:e2e": "node tests/browser.mjs"
+    "test:e2e": "node tests/browser.mjs",
+    "test:login:compose": "node tests/login-compose.mjs"
   },
   "dependencies": {
     "svelte": "^5.0.0"

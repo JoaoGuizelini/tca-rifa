@@ -25,6 +25,8 @@ Em instalações existentes, preserve `backend/.env` e sua APP_KEY. O Compose co
 
 Para parar: `docker compose stop`. Para acompanhar erros: `docker compose logs -f backend frontend scheduler`. O volume `bilhete-data` preserva o banco existente; não use `down -v` para desligar o projeto. Código e arquivos enviados continuam nas pastas locais. Após alterar composer.lock ou package-lock.json, atualize as dependências com `docker compose exec backend composer install` ou `docker compose exec frontend npm ci`.
 
+O backend usa `artisan serve --no-reload` para preservar as variáveis `DB_*` do Docker no processo HTTP. Sem essa opção, o servidor pode carregar `DB_HOST=127.0.0.1` do arquivo local e falhar no login, mesmo com migrations funcionando no terminal. Após atualizar o Compose, aplique com `docker compose up -d --no-deps backend`. Para testar o login no Compose ativo, execute `npm run test:login:compose` em `frontend`, com dependências locais e Edge instalado. O teste usa a conta demonstrativa; aceita `LOGIN_TEST_URL`, `LOGIN_TEST_EMAIL` e `LOGIN_TEST_PASSWORD` pelo ambiente. Verifica senha incorreta, login, recarga, proteção sem token e logout, sem modificar cadastros.
+
 ### Executar PHP e Node no computador
 
 Instale PHP 8.3 ou superior, Composer 2, Node.js 22.12 ou superior e MySQL 8.4. Habilite as extensões PHP pdo_mysql, mbstring, openssl, fileinfo, curl, dom, xml e zip. O ZIP inclui as dependências PHP e uma compilação da interface. Para recompilar ou desenvolver a interface, instale suas dependências com npm.

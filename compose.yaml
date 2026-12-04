@@ -13,7 +13,8 @@ services:
       - backend-vendor:/app/vendor
     ports:
       - "127.0.0.1:8000:8000"
-    command: sh -c "php prepare.php && php artisan serve --host=0.0.0.0 --port=8000"
+    # Preserve Docker DB_* variables in Laravel's HTTP server subprocess.
+    command: sh -c "php prepare.php && php artisan serve --host=0.0.0.0 --port=8000 --no-reload"
     depends_on:
       mysql:
         condition: service_healthy
