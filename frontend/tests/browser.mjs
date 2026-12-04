@@ -158,9 +158,23 @@ try {
     200,
   );
   assert.equal(await participant.locator('.hero').count(), 0, 'Destaque ainda aparece no catálogo');
+  await text(participant, 'Página 1 de 2');
+  assert.equal(await participant.locator('.cards .card').count(), 6);
+  const firstPageLinks = await participant.locator('.cards .card').evaluateAll((cards) =>
+    cards.map((card) => card.getAttribute('href')),
+  );
+  await participant.getByRole('button', { name: 'Próxima', exact: true }).click();
+  await text(participant, 'Página 2 de 2');
+  const secondPageLinks = await participant.locator('.cards .card').evaluateAll((cards) =>
+    cards.map((card) => card.getAttribute('href')),
+  );
+  assert.equal(secondPageLinks.length, 6);
+  assert.equal(secondPageLinks.some((link) => firstPageLinks.includes(link)), false);
+  assert.equal(await participant.getByRole('button', { name: 'Próxima', exact: true }).isDisabled(), true);
   await participant.getByLabel('Pesquisar campanha').fill('Câmera');
   await participant.locator('.cards .card').filter({ hasText: 'Câmera analógica' }).waitFor();
   assert.equal(await participant.locator('.cards .card').count(), 1);
+  assert.equal(await participant.getByRole('navigation', { name: 'Páginas de campanhas' }).count(), 0);
   await participant.getByLabel('Pesquisar campanha').fill('');
   await participant.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Música' });
   await participant.locator('.cards .card').filter({ hasText: 'Som de estúdio' }).waitFor();
@@ -242,14 +256,18 @@ try {
     null,
     'Campo ainda permite galeria múltipla',
   );
-  await photoInput.setInputFiles({
-    name: 'foto.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
-      'base64',
-    ),
+  const droppedPhoto = await organizer.evaluateHandle(() => {
+    const bytes = Uint8Array.from(
+      atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='),
+      (char) => char.charCodeAt(0),
+    );
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'foto.png', { type: 'image/png' }));
+    return transfer;
   });
+  await organizer.locator('.photo-drop').dispatchEvent('drop', { dataTransfer: droppedPhoto });
+  await droppedPhoto.dispose();
+  assert.equal(await photoInput.evaluate((input) => input.files[0]?.name), 'foto.png');
   await organizer.getByRole('button', { name: 'Salvar rascunho' }).click();
   const campaign = organizer
     .locator('article')
@@ -309,8 +327,11 @@ try {
   await admin.getByRole('button', { name: 'Adicionar categoria' }).click();
   const category = await categoryArticle(admin, 'Categoria Svelte');
   await category.waitFor();
+  const categoryInput = await category.getByLabel('Nome da categoria').elementHandle();
   await category.getByLabel('Nome da categoria').fill('Categoria Editada');
   await category.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await category.getByRole('status').filter({ hasText: 'Alterações salvas.' }).waitFor();
+  assert.equal(await categoryInput.evaluate((input) => input.isConnected), true, 'Salvar desmontou o formulário de categoria');
   const edited = await categoryArticle(admin, 'Categoria Editada');
   await edited.getByRole('button', { name: 'Excluir', exact: true }).click();
   await admin.waitForFunction(

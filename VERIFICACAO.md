@@ -170,3 +170,15 @@ Essas pendências representam os limites de validação desta entrega. Os result
 - Frontend HTTP 200 e API protegida HTTP 401 sem Bearer pelo proxy do Vite.
 - Dentro dos containers: npm run check e npm run build passaram; php tests/catalog_pagination.php e php tests/token_authentication.php passaram em SQLite isolado. A suíte de tokens inclui aplicação, permissões e auditoria.
 - As expectativas dos testes foram atualizadas para as doze campanhas de demonstração; as datas de encerramento dos testes usam America/Sao_Paulo, como as regras do sorteio.
+
+## Exceções de negócio — 04/12/2026
+
+Services passaram a lançar exceções independentes de HTTP; o tratamento em bootstrap/app.php preserva status e mensagens JSON. Passaram tests/token_authentication.php e tests/business_exceptions.php em containers temporários com SQLite isolado. O worker de concorrência foi adaptado e a suíte específica incluída no runner MySQL; concorrência MySQL não foi executada nesta alteração. Banco da aplicação preservado e site principal mantido desligado.
+
+## Ponta a ponta — 04/12/2026
+
+Executado npm run test:e2e no Edge headless com MySQL e storage temporários. Duas execuções passaram; a segunda ampliou a cobertura para paginação (seis campanhas por página, páginas distintas e pesquisa reiniciando a página), arrastar e soltar foto com persistência e salvamento de categoria sem desmontar o campo. Também passaram login Bearer, reserva/confirmação, sorteio, criação/edição/aprovação/cancelamento, auditoria global e individual, cadastro, documentos, aprovação de organizador e viewport móvel. Nenhum erro JavaScript. Artefatos da execução ampliada: frontend/test-results/bilhete_browser_test_7fe7a268093ba165. O runner removeu os bancos temporários e encerrou seus servidores; banco bilhete preservado.
+
+## Exceções padrão — 04/12/2026
+
+A pedido do usuário, removidas as classes próprias de app/Exceptions e o conversor HTTP personalizado. Services usam HttpException do Symfony integrada ao tratamento padrão do Laravel, preservando status e mensagens. Passaram tests/http_exceptions.php e tests/token_authentication.php em SQLite isolado dentro de containers temporários. O teste específico substituiu business_exceptions.php no runner MySQL. Site e banco da aplicação preservados.

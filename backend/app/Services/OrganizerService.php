@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+
 use App\Models\Organizer;
 use App\Models\User;
 use App\Repositories\CampaignRepository;
@@ -22,7 +25,9 @@ class OrganizerService
     public function find(int $id): array
     {
         $organizer = $this->repository->approvedProfile($id);
-        abort_unless($organizer, 404);
+        if (!$organizer) {
+            throw new HttpException(404);
+        }
 
         return ['organizer' => $organizer, 'campaigns' => $this->campaigns->byOrganizer($id)];
     }
@@ -40,11 +45,9 @@ class OrganizerService
             DB::transaction(function () use ($data, $user, &$path) {
                 $this->users->lock($user->id);
                 $old = $this->repository->find($user->id);
-                abort_if(
-                    $old && $old->status !== 'rejeitado',
-                    409,
-                    'Já existe uma solicitação em análise ou aprovada.',
-                );
+                if ($old && $old->status !== 'rejeitado') {
+                    throw new HttpException(409, 'Já existe uma solicitação em análise ou aprovada.');
+                }
                 $data['document'] = $path = $data['document']->store('identidade', 'local');
                 $this->repository->submit($user->id, $data);
             });
@@ -62,7 +65,9 @@ class OrganizerService
 
         return DB::transaction(function () use ($id, $data, $user) {
             $status = (bool) $data['approve'] ? 'aprovado' : 'rejeitado';
-            abort_unless($this->repository->decide($id, $status, $data['reason']), 409);
+            if (!$this->repository->decide($id, $status, $data['reason'])) {
+                throw new HttpException(409);
+            }
             if ($data['approve']) {
                 $this->users->approveOrganizer($id);
             }
@@ -75,7 +80,9 @@ class OrganizerService
     {
         Gate::forUser($user)->authorize('document', Organizer::class);
         $path = $this->repository->document($id);
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        if (!$path || !Storage::disk('local')->exists($path)) {
+            throw new HttpException(404);
+        }
 
         return $path;
     }

@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+
 use App\Repositories\BaseRepository;
 use App\Repositories\CategoryRepository;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +33,9 @@ class CategoryService extends BaseService
         return DB::transaction(function () use ($id) {
             $category = $this->repository->findForUpdate($id);
             if ($category) {
-                abort_if($this->repository->hasCampaigns($category), 409, 'Categoria em uso.');
+                if ($this->repository->hasCampaigns($category)) {
+                    throw new HttpException(409, 'Categoria em uso.');
+                }
                 $this->repository->remove($id);
             }
             return $category !== null;

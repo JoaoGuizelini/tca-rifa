@@ -45,6 +45,8 @@ Os oito controllers da API ficam em `app/Http/Controllers/Api`, com namespace `A
 
 Controllers recebem dados validados e retornam respostas HTTP. Services aplicam regras e delimitam transações; não recebem Request nem devolvem Response. Repositories fazem as consultas e gravações com Eloquent ou Query Builder iniciado pelos Models. Models definem atributos, casts e relacionamentos.
 
+Por solicitação do usuário, Services usam HttpException do Symfony, já tratada pelo Laravel, para erros 404, 403, 409 e 422. Não existem classes personalizadas nem pasta app/Exceptions. O tratamento padrão do Laravel mantém mensagens e respostas JSON, sem conversor próprio em bootstrap/app.php. Policies/Gates e validação continuam com seus mecanismos próprios. O teste tests/http_exceptions.php verifica chamadas diretas aos Services e o contrato HTTP; o runner MySQL também o inclui.
+
 BaseService preserva all, allPaginate, find, store, update e remove. BaseRepository preserva list, listPaginate, find, store, update e remove, além de query. getRepository e getModel são os métodos protegidos implementados pelas subclasses. Operações específicas de campanhas e reservas usam métodos próprios, sem expor CRUD que contorne regras de domínio. remove retorna bool, acompanhando o delete do Eloquent.
 
 ## Papéis e permissões

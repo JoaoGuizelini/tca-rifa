@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+
 use App\Models\Reservation;
 use App\Models\User;
 use App\Repositories\CampaignRepository;
@@ -56,18 +59,16 @@ class ReservationService
 
         return DB::transaction(function () use ($campaignId, $numbers, $user) {
             $campaign = $this->campaigns->lock($campaignId);
-            abort_unless($campaign, 404);
-            abort_unless(
-                $this->open($campaign) && (int) $campaign->owner_id !== $user->id,
-                409,
-                'Campanha indisponível para reserva.',
-            );
+            if (!$campaign) {
+                throw new HttpException(404);
+            }
+            if (!($this->open($campaign) && (int) $campaign->owner_id !== $user->id)) {
+                throw new HttpException(409, 'Campanha indisponível para reserva.');
+            }
             $this->expireLocked($campaignId);
-            abort_unless(
-                $this->tickets->availableCount($campaignId, $numbers) === count($numbers),
-                409,
-                'Um dos números ficou indisponível. Atualize sua seleção.',
-            );
+            if ($this->tickets->availableCount($campaignId, $numbers) !== count($numbers)) {
+                throw new HttpException(409, 'Um dos números ficou indisponível. Atualize sua seleção.');
+            }
             $reservation = $this->repository->storeForUser(
                 $user->id,
                 $campaignId,
@@ -84,16 +85,18 @@ class ReservationService
     {
         $this->sweep();
         $reservation = $this->repository->owned($id, $user->id);
-        abort_unless($reservation, 404);
+        if (!$reservation) {
+            throw new HttpException(404);
+        }
         Gate::forUser($user)->authorize('confirm', $reservation);
         DB::transaction(function () use ($reservation, $user) {
             $campaign = $this->campaigns->lock($reservation->campaign_id);
-            abort_unless($campaign && $this->open($campaign), 409, 'Campanha indisponível.');
-            abort_unless(
-                $this->repository->confirm($reservation->id),
-                409,
-                'Reserva vencida ou já confirmada.',
-            );
+            if (!($campaign && $this->open($campaign))) {
+                throw new HttpException(409, 'Campanha indisponível.');
+            }
+            if (!$this->repository->confirm($reservation->id)) {
+                throw new HttpException(409, 'Reserva vencida ou já confirmada.');
+            }
         }, 3);
     }
 

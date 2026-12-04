@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+
 use App\Models\Campaign;
 use App\Models\User;
 use App\Models\Role;
@@ -38,18 +41,14 @@ class AdminService
 
         return DB::transaction(function () use ($id, $data, $user) {
             $campaign = $this->campaigns->lock($id);
-            abort_unless(
-                $campaign && $campaign->status === 'pendente',
-                409,
-                'Campanha fora da fila.',
-            );
+            if (!$campaign || $campaign->status !== 'pendente') {
+                throw new HttpException(409, 'Campanha fora da fila.');
+            }
             $status = (bool) $data['approve'] ? 'ativa' : 'rejeitada';
             if ($status === 'ativa') {
-                abort_if(
-                    $campaign->ends < now('America/Sao_Paulo')->toDateString(),
-                    422,
-                    'O período já terminou.',
-                );
+                if ($campaign->ends < now('America/Sao_Paulo')->toDateString()) {
+                    throw new HttpException(422, 'O período já terminou.');
+                }
                 $this->tickets->generate($id, $campaign->quantity);
             }
             $this->campaigns->saveChanges($campaign, [
@@ -66,8 +65,12 @@ class AdminService
         Gate::forUser($user)->authorize('suspend', User::class);
         DB::transaction(function () use ($id, $suspended, $user) {
             $target = $this->users->find($id);
-            abort_unless($target, 404);
-            abort_if($target->hasRole(Role::ADMINISTRATOR), 403, 'Administrador protegido.');
+            if (!$target) {
+                throw new HttpException(404);
+            }
+            if ($target->hasRole(Role::ADMINISTRATOR)) {
+                throw new HttpException(403, 'Administrador protegido.');
+            }
             $this->users->suspend($id, $suspended);
         });
     }

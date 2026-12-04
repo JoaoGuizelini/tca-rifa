@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+
 use App\Models\Campaign;
 use App\Models\User;
 use App\Repositories\CampaignRepository;
@@ -30,8 +33,12 @@ class CampaignService
     public function find(int $id, User $user): object
     {
         $campaign = $this->repository->detail($id);
-        abort_unless($campaign, 404);
-        abort_unless(Gate::forUser($user)->allows('view', [Campaign::class, $campaign]), 404);
+        if (!$campaign) {
+            throw new HttpException(404);
+        }
+        if (!Gate::forUser($user)->allows('view', [Campaign::class, $campaign])) {
+            throw new HttpException(404);
+        }
 
         return $campaign;
     }
@@ -62,19 +69,21 @@ class CampaignService
 
     protected function save(array $data, ?int $id, User $user): array
     {
-        abort_if(count($data['photos'] ?? []) > 1, 422, 'Envie somente uma foto por campanha.');
+        if (count($data['photos'] ?? []) > 1) {
+            throw new HttpException(422, 'Envie somente uma foto por campanha.');
+        }
         $uploaded = [];
         try {
             return DB::transaction(function () use ($data, $id, $user, &$uploaded) {
                 $campaign = $id ? $this->repository->lock($id, $user->id) : null;
                 if ($id) {
-                    abort_unless($campaign, 404);
+                    if (!$campaign) {
+                        throw new HttpException(404);
+                    }
                     Gate::forUser($user)->authorize('update', [Campaign::class, $campaign]);
-                    abort_unless(
-                        in_array($campaign->status, ['rascunho', 'rejeitada'], true),
-                        409,
-                        'Edição permitida em rascunhos ou campanhas rejeitadas.',
-                    );
+                    if (!in_array($campaign->status, ['rascunho', 'rejeitada'], true)) {
+                        throw new HttpException(409, 'Edição permitida em rascunhos ou campanhas rejeitadas.');
+                    }
                 }
                 $photos = array_slice($campaign?->photos ?? [], 0, 1);
                 if (!empty($data['photos'])) {
@@ -105,7 +114,9 @@ class CampaignService
     {
         return DB::transaction(function () use ($id, $data, $user) {
             $campaign = $this->repository->lock($id, $user->id);
-            abort_unless($campaign, 404);
+            if (!$campaign) {
+                throw new HttpException(404);
+            }
             Gate::forUser($user)->authorize('change', [Campaign::class, $campaign]);
             $states = [
                 'enviar' => [['rascunho', 'rejeitada'], 'pendente'],
@@ -113,28 +124,24 @@ class CampaignService
                 'resultado' => [['ativa'], 'encerrada'],
             ];
             [$allowed, $target] = $states[$data['action']];
-            abort_unless(in_array($campaign->status, $allowed, true), 409, 'Transição inválida.');
+            if (!in_array($campaign->status, $allowed, true)) {
+                throw new HttpException(409, 'Transição inválida.');
+            }
             $this->reservations->expireLocked($id);
             $updates = ['status' => $target];
             if ($data['action'] === 'cancelar') {
-                abort_if(
-                    $this->participations->hasActive($id),
-                    409,
-                    'Há participações ou reservas vigentes.',
-                );
+                if ($this->participations->hasActive($id)) {
+                    throw new HttpException(409, 'Há participações ou reservas vigentes.');
+                }
             }
             if ($data['action'] === 'resultado') {
-                abort_unless(
-                    now('America/Sao_Paulo')->toDateString() > $campaign->ends,
-                    409,
-                    'Aguarde o fim do período.',
-                );
+                if (now('America/Sao_Paulo')->toDateString() <= $campaign->ends) {
+                    throw new HttpException(409, 'Aguarde o fim do período.');
+                }
                 $numbers = $this->tickets->confirmedNumbers($id);
-                abort_if(
-                    $numbers === [],
-                    422,
-                    'Não há números com participação confirmada para sortear.',
-                );
+                if ($numbers === []) {
+                    throw new HttpException(422, 'Não há números com participação confirmada para sortear.');
+                }
                 $updates['winner'] = $numbers[random_int(0, count($numbers) - 1)];
             }
             $this->repository->saveChanges($campaign, $updates);
@@ -150,15 +157,18 @@ class CampaignService
 
     public function photo(string $name, User $user): string
     {
-        abort_unless(preg_match('/^[a-zA-Z0-9]+\.(jpg|jpeg|png|webp)$/i', $name), 404);
-        abort_unless(
-            $this->repository->photoVisible(
+        if (!preg_match('/^[a-zA-Z0-9]+\.(jpg|jpeg|png|webp)$/i', $name)) {
+            throw new HttpException(404);
+        }
+        if (
+            !$this->repository->photoVisible(
                 $name,
                 $user,
                 $this->permissions->isAuthorized('campaign.viewPrivate', $user),
-            ),
-            404,
-        );
+            )
+        ) {
+            throw new HttpException(404);
+        }
 
         return 'campanhas/' . $name;
     }
