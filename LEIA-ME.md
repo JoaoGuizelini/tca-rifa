@@ -4,6 +4,29 @@ Projeto acadêmico com Svelte 5, Laravel 13 e MySQL 8.4. A interface se comunica
 
 ## Preparar o ambiente
 
+### Executar tudo no Docker
+
+Com Docker Desktop aberto, configure `DB_PASSWORD` e `DB_ROOT_PASSWORD` no `.env` da raiz (use `.env.example` como modelo). Na pasta Bilhete, execute:
+
+```sh
+docker compose up -d --build
+```
+
+Acesse http://localhost:5173. O Compose inicia MySQL, API Laravel, frontend Svelte e agendamento de expiração. Não é necessário iniciar PHP ou Node no computador. As portas 8000 e 5173 precisam estar livres.
+
+Em uma instalação nova, prepare a chave e o banco antes de usar:
+
+```sh
+docker compose exec backend php artisan key:generate
+docker compose exec backend php artisan migrate --seed
+```
+
+Em instalações existentes, preserve `backend/.env` e sua APP_KEY. O Compose configura a conexão interna com `mysql` sem modificar esse arquivo. Não executa migrations nem seeders automaticamente; atualizações de schema exigem backup e `docker compose exec backend php artisan migrate`, sem seed.
+
+Para parar: `docker compose stop`. Para acompanhar erros: `docker compose logs -f backend frontend scheduler`. O volume `bilhete-data` preserva o banco existente; não use `down -v` para desligar o projeto. Código e arquivos enviados continuam nas pastas locais. Após alterar composer.lock ou package-lock.json, atualize as dependências com `docker compose exec backend composer install` ou `docker compose exec frontend npm ci`.
+
+### Executar PHP e Node no computador
+
 Instale PHP 8.3 ou superior, Composer 2, Node.js 22.12 ou superior e MySQL 8.4. Habilite as extensões PHP pdo_mysql, mbstring, openssl, fileinfo, curl, dom, xml e zip. O ZIP inclui as dependências PHP e uma compilação da interface. Para recompilar ou desenvolver a interface, instale suas dependências com npm.
 
 1. Abra esta pasta no VS Code.
@@ -32,7 +55,7 @@ npm run dev
 O front-end atual usa Svelte 5. Execute `npm run check` para verificar os componentes e `npm run build` para gerar a versão de produção em frontend/dist. O comando `npm run test:e2e` valida a interface no Edge instalado, com MySQL e armazenamento temporários; veja `ARQUITETURA.md` para os pré-requisitos e detalhes.
 7. Em um terceiro terminal, na pasta `backend`, execute `php artisan schedule:work`. Esse processo libera reservas expiradas a cada minuto. A API também libera reservas vencidas ao consultar ou reservar números.
 
-Se preferir MySQL em Docker, copie `.env.example` da raiz para `.env`, escolha duas senhas diferentes e execute `docker compose up -d`. Configure em `backend/.env` a mesma senha DB_PASSWORD, usuário bilhete, banco bilhete e porta 3306. O Compose contém somente o serviço de banco de dados.
+Para executar somente o MySQL em Docker e manter PHP/Node locais, configure o `.env` da raiz e execute `docker compose up -d mysql`. Configure em `backend/.env` a mesma senha DB_PASSWORD, usuário bilhete, banco bilhete e porta 3306.
 
 ## Migrações por tabela
 

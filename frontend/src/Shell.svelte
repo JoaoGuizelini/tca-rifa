@@ -15,6 +15,7 @@
   const catalog = useData(
     () => 'categorias',
     () => version,
+    { keepPrevious: true },
   );
   let categories = $derived(catalog.data || []);
   let navigation = $derived([

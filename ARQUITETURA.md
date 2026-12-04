@@ -10,6 +10,8 @@ Por solicitação do usuário em 15/11/2026, foram retirados favoritos, avaliaç
 
 ## Front-end
 
+O Compose executa MySQL, backend PHP, frontend Vite e scheduler em containers. O frontend usa `API_TARGET=http://backend:8000`; o backend e o scheduler usam o host interno `mysql`. Código e storage permanecem em bind mounts locais; dependências Linux ficam em volumes próprios. O volume existente bilhete-data é preservado. Migrations e seeders não são executados automaticamente.
+
 - frontend/src/main.js monta App.svelte, responsável pelo usuário autenticado e navegação por hash.
 - Shell.svelte apresenta menu, rodapé e a página correspondente à rota. A chave da rota reinicia o estado da página ao navegar.
 - src/pages possui Auth (login e cadastro), Market, Detail, Area, Organizer, Profile, Studio e Admin. São nove telas considerando os modos de Auth.
@@ -73,6 +75,8 @@ Os Requests usam as traduções compartilhadas de `lang/pt_BR/validation.php`, c
 - Exclusão de categoria em uso continua bloqueada. Categorias e papéis não possuem CRUD público que ignore permissões.
 
 ## Banco e atualização
+
+Os dados de demonstração ficam em UserSeeder, OrganizerSeeder, CategorySeeder, CampaignSeeder e TicketSeeder. DatabaseSeeder coordena a execução em ordem de dependência, dentro de uma transação, e preserva os dados de demonstração quando já existem usuários. RoleSeeder, ResourceSeeder e PermissionSeeder mantêm a inicialização de papéis e permissões.
 
 O schema final possui onze tabelas de domínio/infraestrutura, além de migrations: users, roles, resources, permissions, organizers, categories, campaigns, reservations, tickets, audits e personal_access_tokens.
 

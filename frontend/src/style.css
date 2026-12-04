@@ -52,7 +52,7 @@ button,
   background: #1b483c;
   color: white;
   border: 1px solid #1b483c;
-  border-radius: 7px;
+  border-radius: 3px;
   padding: 0.62rem 1rem;
   text-decoration: none;
   cursor: pointer;
@@ -132,7 +132,7 @@ article,
 details {
   background: #fffef8;
   border: 1px solid #cad1c5;
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
 }
 .card {
@@ -179,7 +179,7 @@ details {
   align-items: start;
 }
 .detail .art {
-  border-radius: 12px;
+  border-radius: 4px;
   margin-bottom: 1.2rem;
 }
 .detail p,
@@ -209,7 +209,7 @@ select,
 textarea {
   font: inherit;
   border: 1px solid #a9b5a6;
-  border-radius: 6px;
+  border-radius: 3px;
   padding: 0.62rem;
   background: white;
   color: inherit;
@@ -289,7 +289,7 @@ footer span {
 .poster {
   width: min(430px, 100%);
   background: #eff0bc;
-  border-radius: 12px;
+  border-radius: 4px;
   align-self: center;
   transform: rotate(-3deg);
   color: #18382e;

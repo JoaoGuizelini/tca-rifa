@@ -51,7 +51,12 @@ class CampaignRepository extends BaseRepository
             $query->orderByDesc('occupied');
         }
 
-        return $query->orderByDesc('c.created_at')->orderByDesc('c.id')->get();
+        $query->orderByDesc('c.created_at')->orderByDesc('c.id');
+
+        // Keep the array response for existing clients that do not request a page.
+        return isset($filters['page'])
+            ? $query->paginate(6, ['*'], 'page', (int) $filters['page'])
+            : $query->get();
     }
 
     public function detail(int $id)

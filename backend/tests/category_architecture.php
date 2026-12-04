@@ -147,7 +147,7 @@ check($created->fresh()->name === 'Literatura', 'Atualização falhou.');
 http('POST', '/api/admin/categorias/99999', $admin, ['name' => 'Inexistente'], 404);
 http('DELETE', '/api/admin/categorias/1', $admin, expected: 409);
 check(
-    Category::findOrFail(1)->campaigns()->count() === 1,
+    Category::findOrFail(1)->campaigns()->count() === 4,
     'Relacionamento ou proteção da categoria em uso falhou.',
 );
 http('DELETE', '/api/admin/categorias/' . $created->id, $admin, expected: 204);

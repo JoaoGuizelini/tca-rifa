@@ -163,3 +163,10 @@
 6. Confira a interface em tela pequena e a navegação por teclado.
 
 Essas pendências representam os limites de validação desta entrega. Os resultados acima não são uma certificação de ausência de erros.
+# Docker completo — 03/12/2026
+
+- Construídas as imagens de PHP 8.4 e Node 22; Compose validado e os serviços backend, frontend, scheduler e MySQL iniciados.
+- Volume MySQL existente preservado; conferido migrate:status sem aplicar migrations ou seeders no banco da aplicação.
+- Frontend HTTP 200 e API protegida HTTP 401 sem Bearer pelo proxy do Vite.
+- Dentro dos containers: npm run check e npm run build passaram; php tests/catalog_pagination.php e php tests/token_authentication.php passaram em SQLite isolado. A suíte de tokens inclui aplicação, permissões e auditoria.
+- As expectativas dos testes foram atualizadas para as doze campanhas de demonstração; as datas de encerramento dos testes usam America/Sao_Paulo, como as regras do sorteio.

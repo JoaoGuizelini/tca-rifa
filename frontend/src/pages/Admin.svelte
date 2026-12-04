@@ -15,6 +15,7 @@
   const resource = useData(
     () => 'admin',
     () => version,
+    { keepPrevious: true },
   );
   async function update(path, data, method) {
     await api('admin/' + path, data, method);
@@ -24,6 +25,7 @@
 </script>
 
 <Heading label="ADMINISTRAÇÃO">Painel administrativo</Heading>
+{#if resource.data && resource.error}<p role="alert">{resource.error}</p>{/if}
 <div class="tabs">
   {#each ['Campanhas', 'Organizadores', 'Usuários', 'Categorias', 'Auditoria'] as name}<button
       class={tab === name ? 'selected' : 'secondary'}

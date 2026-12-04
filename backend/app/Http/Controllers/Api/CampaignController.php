@@ -16,7 +16,9 @@ class CampaignController extends Controller
 
     public function index(Request $request)
     {
-        return $this->service->all($request->only(['q', 'category', 'sort']));
+        $pagination = $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
+
+        return $this->service->all($request->only(['q', 'category', 'sort']) + $pagination);
     }
 
     public function show(Request $request, int $id)

@@ -2,6 +2,7 @@
   import { api } from '../api.js';
   import Form from './Form.svelte';
   import Field from './Field.svelte';
+  import PhotoInput from './PhotoInput.svelte';
   let { campaign = {}, categories, onSave } = $props();
   async function submit(form) {
     form.set('price', String(Math.round(Number(form.get('reais')) * 100)));
@@ -49,10 +50,5 @@
   <Field label="Data inicial" type="date" name="starts" value={campaign.starts || ''} required />
   <Field label="Data final" type="date" name="ends" value={campaign.ends || ''} required />
   <Field label="Regulamento" area name="rules" value={campaign.rules || ''} required />
-  <Field
-    label="Foto do prêmio (uma imagem)"
-    type="file"
-    name="photos[]"
-    accept="image/png,image/jpeg,image/webp"
-  />
+  <PhotoInput />
 </Form>

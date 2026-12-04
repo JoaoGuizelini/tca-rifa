@@ -69,9 +69,9 @@ http('POST', '/api/perfil', $newUser, ['name' => 'Não deve alterar'], 404);
 check($newUser->fresh()->toArray() === $beforeProfile, 'Dados cadastrais foram alterados.');
 http('GET', '/api/campanhas', expected: 401);
 $catalog = http('GET', '/api/campanhas', $participant);
-check(count($catalog) === 3 && is_string($catalog[0]['photos']), 'Contrato do catálogo alterado.');
+check(count($catalog) === 12 && is_string($catalog[0]['photos']), 'Contrato do catálogo alterado.');
 check(
-    count(http('GET', '/api/campanhas?q=Bicicleta&category=1&sort=popular', $participant)) === 1,
+    count(http('GET', '/api/campanhas?q=Bicicleta&category=1&sort=popular', $participant)) === 2,
     'Filtros do catálogo falharam.',
 );
 $detail = http('GET', '/api/campanhas/1', $participant);
@@ -214,7 +214,7 @@ http('POST', '/api/estudio/campanhas/' . $campaignId . '/status', $organizer, [
 ]);
 http('POST', '/api/estudio/campanhas/1/status', $organizer, ['action' => 'cancelar'], 409);
 http('POST', '/api/estudio/campanhas/1/status', $organizer, ['action' => 'resultado'], 409);
-Campaign::whereKey(1)->update(['ends' => today()->subDay()->format('Y-m-d')]);
+Campaign::whereKey(1)->update(['ends' => now('America/Sao_Paulo')->subDay()->format('Y-m-d')]);
 http(
     'POST',
     '/api/estudio/campanhas/1/status',
@@ -235,7 +235,7 @@ check(
 http('POST', '/api/estudio/campanhas/1/status', $organizer, ['action' => 'resultado'], 409);
 check(Campaign::findOrFail(1)->winner === $drawn->winner, 'Sorteio repetido alterou ganhador.');
 $emptyDraw = Campaign::findOrFail($campaignId)->replicate();
-$emptyDraw->forceFill(['status' => 'ativa', 'ends' => today()->subDay()->format('Y-m-d')])->save();
+$emptyDraw->forceFill(['status' => 'ativa', 'ends' => now('America/Sao_Paulo')->subDay()->format('Y-m-d')])->save();
 http(
     'POST',
     '/api/estudio/campanhas/' . $emptyDraw->id . '/status',

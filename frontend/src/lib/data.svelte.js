@@ -1,11 +1,11 @@
 import { api } from '../api.js';
 
-export function useData(getPath, getVersion = () => 0) {
+export function useData(getPath, getVersion = () => 0, { keepPrevious = false } = {}) {
   const resource = $state({ data: null, error: '' });
   $effect(() => {
     const path = getPath();
     getVersion();
-    resource.data = null;
+    if (!keepPrevious) resource.data = null;
     resource.error = '';
     let active = true;
     api(path)
